@@ -1,0 +1,60 @@
+"use client";
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { CalendarDays, Users, LogOut } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export function Sidebar() {
+  const pathname = usePathname();
+
+  const links = [
+    { name: "Appointments", href: "/admin/appointments", icon: CalendarDays },
+    { name: "Clients", href: "/admin/clients", icon: Users },
+  ];
+
+  const handleLogout = () => {
+    localStorage.removeItem("admin_auth");
+    window.location.reload();
+  };
+
+  return (
+    <aside className="w-64 border-r border-white/10 bg-background/50 h-screen sticky top-0 flex flex-col hidden md:flex">
+      <div className="p-6 border-b border-white/10">
+        <Link href="/" className="font-display text-2xl font-bold tracking-wider text-gold">
+          SBPlab
+        </Link>
+        <p className="text-xs text-muted font-mono mt-1 uppercase tracking-wider">Admin Panel</p>
+      </div>
+      
+      <nav className="flex-grow p-4 flex flex-col gap-2">
+        {links.map(l => {
+          const isActive = pathname === l.href;
+          const Icon = l.icon;
+          return (
+            <Link 
+              key={l.href} 
+              href={l.href} 
+              className={cn(
+                "flex items-center gap-3 px-4 py-3 rounded-lg transition-colors font-medium",
+                isActive ? "bg-gold/10 text-gold" : "text-muted hover:text-foreground hover:bg-white/5"
+              )}
+            >
+              <Icon className="w-5 h-5" />
+              {l.name}
+            </Link>
+          );
+        })}
+      </nav>
+      
+      <div className="p-4 border-t border-white/10">
+        <button 
+          onClick={handleLogout}
+          className="flex items-center gap-3 px-4 py-3 w-full text-left text-muted hover:text-red-400 transition-colors font-medium rounded-lg hover:bg-white/5"
+        >
+          <LogOut className="w-5 h-5" />
+          Logout
+        </button>
+      </div>
+    </aside>
+  );
+}
