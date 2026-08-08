@@ -29,8 +29,11 @@ export function Header() {
       scrolled ? "bg-background/80 backdrop-blur-md border-white/10 py-4" : "bg-transparent border-transparent py-6"
     )}>
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-        <Link href="/" className="font-display text-2xl font-bold tracking-wider text-gold">
-          SBPlab
+        <Link href="/" className="flex items-center gap-3">
+          <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-10 w-auto object-contain" />
+          <span className="font-display text-lg font-bold tracking-widest text-gold hidden sm:inline-block">
+            Salon Barber Premium
+          </span>
         </Link>
         
         <nav className="hidden md:flex items-center gap-8 text-sm font-medium tracking-wide">
@@ -60,7 +63,7 @@ export function Header() {
             className="fixed inset-y-0 right-0 w-full max-w-sm bg-background border-l border-white/10 z-50 p-6 flex flex-col"
           >
             <div className="flex justify-between items-center mb-12">
-              <span className="font-display text-2xl font-bold text-gold">SBPlab</span>
+              <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-8 w-auto object-contain" />
               <button onClick={() => setIsOpen(false)}><X className="w-6 h-6 text-foreground" /></button>
             </div>
             

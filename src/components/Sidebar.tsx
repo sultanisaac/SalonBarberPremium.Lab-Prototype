@@ -20,8 +20,8 @@ export function Sidebar() {
   return (
     <aside className="w-64 border-r border-white/10 bg-background/50 h-screen sticky top-0 flex flex-col hidden md:flex">
       <div className="p-6 border-b border-white/10">
-        <Link href="/" className="font-display text-2xl font-bold tracking-wider text-gold">
-          SBPlab
+        <Link href="/" className="inline-block">
+          <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-8 w-auto object-contain" />
         </Link>
         <p className="text-xs text-muted font-mono mt-1 uppercase tracking-wider">Admin Panel</p>
       </div>
