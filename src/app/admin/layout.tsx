@@ -9,11 +9,11 @@ export default function AdminLayout({
 }) {
   return (
     <PinProtection>
-      <div className="flex flex-col min-h-screen bg-background text-foreground">
+      <div className="flex flex-col h-screen overflow-hidden bg-background text-foreground">
         <PrototypeNotice />
-        <div className="flex flex-grow">
+        <div className="flex flex-grow overflow-hidden">
         <Sidebar />
-        <main className="flex-grow flex flex-col">
+        <main className="flex-grow flex flex-col h-full overflow-hidden">
           {/* Mobile Header */}
           <div className="md:hidden p-4 border-b border-white/10 flex justify-between items-center bg-background/80 backdrop-blur-md sticky top-0 z-50">
             <div className="font-display text-xl font-bold text-gold">SBPlab Admin</div>

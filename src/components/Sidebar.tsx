@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, Users, LogOut, Globe } from 'lucide-react';
+import { CalendarDays, Users, LogOut, Globe, Calendar as CalendarIcon, Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function Sidebar() {
@@ -9,6 +9,8 @@ export function Sidebar() {
 
   const links = [
     { name: "Appointments", href: "/admin/appointments", icon: CalendarDays },
+    { name: "Calendar", href: "/admin/calendar", icon: CalendarIcon },
+    { name: "Notifications", href: "/admin/notifications", icon: Bell },
     { name: "Clients", href: "/admin/clients", icon: Users },
   ];
 
