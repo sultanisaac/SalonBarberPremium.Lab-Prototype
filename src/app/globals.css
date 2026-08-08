@@ -13,10 +13,16 @@
   --font-mono: "DM Mono", monospace;
 
   --animate-marquee: marquee 30s linear infinite;
+  --animate-slow-pan: slowPan 25s ease-in-out infinite alternate;
 
   @keyframes marquee {
     from { transform: translateX(0); }
     to { transform: translateX(-100%); }
+  }
+
+  @keyframes slowPan {
+    from { transform: scale(1) translate(0, 0); }
+    to { transform: scale(1.1) translate(-2%, -2%); }
   }
 }
 

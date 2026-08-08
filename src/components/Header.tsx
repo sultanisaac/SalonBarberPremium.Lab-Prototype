@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const links = [
-  { name: 'Home', href: '/' },
   { name: 'Services', href: '/services' },
   { name: 'Our Team', href: '/our-team' },
   { name: 'Gallery', href: '/gallery' },

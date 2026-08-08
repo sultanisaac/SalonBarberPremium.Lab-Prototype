@@ -5,7 +5,7 @@ const teamMembers = [
   {
     name: "Arif Rahman",
     title: "Head Barber",
-    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=Arif&style=circle",
+    image: "/OurTeam/Stylish Men Black T Shirt Outfit _ Smart Casual Look for Men.jpeg",
     specialties: ["Fade", "Skin Fade", "Classic Cut"],
     experience: "8 yrs",
     ig: "@arif.cuts"
@@ -13,7 +13,7 @@ const teamMembers = [
   {
     name: "Dina Kusuma",
     title: "Color Specialist",
-    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=Dina&style=circle",
+    image: "/OurTeam/𝙈𝙞𝙙𝙣𝙞𝙜𝙝𝙩 𝘼𝙪𝙧𝙖 🖤🥀.jpeg",
     specialties: ["Balayage", "Highlights", "Color Correction"],
     experience: "6 yrs",
     ig: "@dinacolors"
@@ -21,7 +21,7 @@ const teamMembers = [
   {
     name: "Bimo Satria",
     title: "Senior Stylist",
-    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=Bimo&style=circle",
+    image: "/OurTeam/Attitude huh___.jpeg",
     specialties: ["Modern Cuts", "Texture", "Scissor Work"],
     experience: "5 yrs",
     ig: "@bimo.styles"
@@ -29,7 +29,7 @@ const teamMembers = [
   {
     name: "Hana Pratiwi",
     title: "Treatment Expert",
-    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=Hana&style=circle",
+    image: "/OurTeam/KOREANS BOY CUT.jpeg",
     specialties: ["Scalp Health", "Deep Conditioning"],
     experience: "4 yrs",
     ig: "@hana.treats"
@@ -37,7 +37,7 @@ const teamMembers = [
   {
     name: "Reza Fauzan",
     title: "Barber",
-    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=Reza&style=circle",
+    image: "/OurTeam/Low Taper Fade with Textured Curls for Black Men.jpeg",
     specialties: ["Classic Shave", "Hot Towel", "Beard Trim"],
     experience: "3 yrs",
     ig: "@reza.barber"
@@ -46,7 +46,7 @@ const teamMembers = [
 
 export default function OurTeamPage() {
   return (
-    <div className="pt-24 pb-32 px-6 max-w-6xl mx-auto min-h-screen">
+    <div className="pt-32 md:pt-40 pb-32 px-6 max-w-6xl mx-auto min-h-screen">
       <FadeIn className="text-center mb-20">
         <h1 className="text-5xl font-display text-gold mb-6">Our Experts</h1>
         <p className="text-muted text-lg max-w-2xl mx-auto">

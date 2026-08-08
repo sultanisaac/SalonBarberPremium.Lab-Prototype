@@ -4,16 +4,15 @@ import { TeamCard } from '@/components/TeamCard';
 import { FadeIn, StaggerContainer } from '@/components/Animations';
 import { Scissors, Sparkles, Droplets, Star } from 'lucide-react';
 import { BeforeAfterSlider } from '@/components/BeforeAfterSlider';
+import { HeroBackground } from '@/components/HeroBackground';
+import { TestimonialSlider } from '@/components/TestimonialSlider';
 
 export default function Home() {
   return (
     <div className="flex flex-col items-center">
       {/* Hero Section */}
       <section className="relative w-full min-h-[90vh] flex items-center justify-center px-6 lg:px-20 overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-transparent z-10" />
-          <img src="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?q=80&w=2074&auto=format&fit=crop" alt="Barbershop" className="w-full h-full object-cover opacity-40 grayscale" />
-        </div>
+        <HeroBackground />
         
         <StaggerContainer className="relative z-20 w-full max-w-6xl grid lg:grid-cols-2 gap-12 items-center">
           <div className="flex flex-col gap-6">
@@ -122,19 +121,19 @@ export default function Home() {
             <TeamCard 
               name="Arif Rahman" 
               title="Head Barber" 
-              image="https://api.dicebear.com/7.x/avataaars/svg?seed=Arif&style=circle"
+              image="/OurTeam/Stylish Men Black T Shirt Outfit _ Smart Casual Look for Men.jpeg"
               specialties={["Fade", "Skin Fade"]}
             />
             <TeamCard 
               name="Dina Kusuma" 
               title="Color Specialist" 
-              image="https://api.dicebear.com/7.x/avataaars/svg?seed=Dina&style=circle"
+              image="/OurTeam/𝙈𝙞𝙙𝙣𝙞𝙜𝙝𝙩 𝘼𝙪𝙧𝙖 🖤🥀.jpeg"
               specialties={["Balayage", "Highlights"]}
             />
             <TeamCard 
               name="Bimo Satria" 
               title="Senior Stylist" 
-              image="https://api.dicebear.com/7.x/avataaars/svg?seed=Bimo&style=circle"
+              image="/OurTeam/Attitude huh___.jpeg"
               specialties={["Modern Cuts", "Texture"]}
             />
           </StaggerContainer>
@@ -153,9 +152,29 @@ export default function Home() {
           <p className="text-muted">Real results from our studio.</p>
         </FadeIn>
         
-        <FadeIn className="max-w-4xl mx-auto mb-12">
-          <BeforeAfterSlider />
-        </FadeIn>
+        <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+          <FadeIn className="flex flex-col gap-4">
+            <BeforeAfterSlider 
+              beforeImage="/Gallery/Skin Fade & Texture before.png" 
+              afterImage="/Gallery/Skin Fade & Texture after.png" 
+            />
+            <h3 className="text-center font-display text-xl text-foreground/90">Skin Fade & Texture</h3>
+          </FadeIn>
+          <FadeIn className="flex flex-col gap-4">
+            <BeforeAfterSlider 
+              beforeImage="/Gallery/Color Correction before.png" 
+              afterImage="/Gallery/Color Correction after.png" 
+            />
+            <h3 className="text-center font-display text-xl text-foreground/90">Color Correction</h3>
+          </FadeIn>
+          <FadeIn className="flex flex-col gap-4 hidden lg:flex">
+            <BeforeAfterSlider 
+              beforeImage="/Gallery/Classic Scissor Cut before.png" 
+              afterImage="/Gallery/Classic Scissor Cut after.png" 
+            />
+            <h3 className="text-center font-display text-xl text-foreground/90">Classic Scissor Cut</h3>
+          </FadeIn>
+        </StaggerContainer>
         
         <FadeIn>
           <Link href="/gallery" className="text-gold hover:underline">
@@ -166,17 +185,13 @@ export default function Home() {
 
       {/* Testimonials */}
       <section className="w-full max-w-6xl px-6 py-24 z-10 border-t border-white/5">
-        <StaggerContainer className="grid md:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="glass-card p-8 flex flex-col gap-4">
-              <div className="flex text-gold">
-                {[1,2,3,4,5].map(s => <Star key={s} className="w-4 h-4 fill-current" />)}
-              </div>
-              <p className="text-foreground/80 italic">"An absolute game changer. The attention to detail is unmatched. Highly recommended."</p>
-              <p className="text-sm font-mono text-muted uppercase mt-auto pt-4">Client {i}</p>
-            </div>
-          ))}
-        </StaggerContainer>
+        <FadeIn className="text-center mb-16">
+          <h2 className="text-4xl text-gold mb-4">What Our Clients Say</h2>
+          <p className="text-muted">The premium experience, verified.</p>
+        </FadeIn>
+        <FadeIn>
+          <TestimonialSlider />
+        </FadeIn>
       </section>
 
       {/* Booking CTA Banner */}

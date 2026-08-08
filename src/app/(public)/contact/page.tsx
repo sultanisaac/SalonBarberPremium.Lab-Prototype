@@ -3,7 +3,7 @@ import { MapPin, Phone, Mail, Clock } from 'lucide-react';
 
 export default function ContactPage() {
   return (
-    <div className="pt-24 pb-32 px-6 max-w-6xl mx-auto min-h-screen">
+    <div className="pt-32 md:pt-40 pb-32 px-6 max-w-6xl mx-auto min-h-screen">
       <FadeIn className="text-center mb-20">
         <h1 className="text-5xl font-display text-gold mb-6">Contact Us</h1>
         <p className="text-muted text-lg max-w-2xl mx-auto">
@@ -43,22 +43,17 @@ export default function ContactPage() {
           </FadeIn>
         </StaggerContainer>
 
-        <FadeIn className="glass-card p-8 md:p-12 h-full flex flex-col justify-center">
-          <h2 className="text-2xl font-display text-gold mb-6">Send a Message</h2>
-          <form className="flex flex-col gap-6">
-            <div>
-              <input type="text" placeholder="Your Name" className="w-full bg-background/50 border border-white/10 px-4 py-3 text-foreground focus:outline-none focus:border-gold transition-colors" />
-            </div>
-            <div>
-              <input type="email" placeholder="Your Email" className="w-full bg-background/50 border border-white/10 px-4 py-3 text-foreground focus:outline-none focus:border-gold transition-colors" />
-            </div>
-            <div>
-              <textarea placeholder="Your Message" rows={5} className="w-full bg-background/50 border border-white/10 px-4 py-3 text-foreground focus:outline-none focus:border-gold transition-colors resize-none"></textarea>
-            </div>
-            <button type="button" className="px-8 py-4 bg-gold text-background font-medium hover:bg-gold/90 transition-colors w-full">
-              Send Message
-            </button>
-          </form>
+        <FadeIn className="glass-card p-2 h-full flex flex-col min-h-[400px]">
+          <iframe 
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d126920.24056260279!2d106.75874835269781!3d-6.229746536965825!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69f3e945e34b9d%3A0x5371bf0fdad786a2!2sJakarta%20Pusat%2C%20Central%20Jakarta%20City%2C%20Jakarta!5e0!3m2!1sen!2sid!4v1700000000000!5m2!1sen!2sid" 
+            width="100%" 
+            height="100%" 
+            style={{ border: 0, minHeight: '400px' }} 
+            allowFullScreen={false} 
+            loading="lazy" 
+            referrerPolicy="no-referrer-when-downgrade"
+            className="rounded-xl flex-1 w-full h-full filter grayscale-[0.8] contrast-125 opacity-80 hover:grayscale-0 hover:opacity-100 transition-all duration-500"
+          ></iframe>
         </FadeIn>
       </div>
     </div>
