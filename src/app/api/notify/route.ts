@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { notifyAdminNewBooking, sendConfirmationEmail, sendDeclinedEmail, sendCancelledEmail } from '@/lib/email';
+import { notifyAdminNewBooking, sendConfirmationEmail, sendDeclinedEmail, sendCancelledEmail, sendPendingEmail } from '@/lib/email';
 import { type Booking } from '@/actions/kv';
 
 export async function POST(request: Request) {
@@ -10,6 +10,7 @@ export async function POST(request: Request) {
     switch (type) {
       case 'new_booking':
         await notifyAdminNewBooking(data);
+        await sendPendingEmail(data);
         break;
       case 'status_update':
         if (data.status === 'confirmed') await sendConfirmationEmail(data);

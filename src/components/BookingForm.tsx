@@ -1,15 +1,73 @@
 "use client";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { submitBooking } from "@/actions/booking";
 import { FadeIn } from "@/components/Animations";
+import { cn } from "@/lib/utils";
+import { ChevronLeft, ChevronRight, Calendar, Clock } from "lucide-react";
+
+function CustomDatePicker({ value, onChange }: { value: string, onChange: (d: string) => void }) {
+  const [currentMonth, setCurrentMonth] = useState(new Date(value || new Date().toISOString().split('T')[0]));
+
+  const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+  const firstDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay();
+
+  const handlePrev = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
+  const handleNext = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
+
+  const days = [];
+  for (let i = 0; i < firstDay; i++) days.push(null);
+  for (let i = 1; i <= daysInMonth; i++) days.push(i);
+
+  const monthName = currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  return (
+    <div className="w-full bg-background/95 backdrop-blur-xl border border-white/10 rounded-md p-4 shadow-xl">
+      <div className="flex items-center justify-between mb-4">
+        <button type="button" onClick={handlePrev} className="p-1 hover:bg-white/10 rounded-md transition-colors text-muted"><ChevronLeft className="w-5 h-5" /></button>
+        <span className="font-display font-bold tracking-wide text-gold">{monthName}</span>
+        <button type="button" onClick={handleNext} className="p-1 hover:bg-white/10 rounded-md transition-colors text-muted"><ChevronRight className="w-5 h-5" /></button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center mb-2">
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <span key={d} className="text-xs font-mono text-muted uppercase">{d}</span>)}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {days.map((d, i) => {
+          if (!d) return <div key={i} />;
+          
+          const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const isSelected = value === dateStr;
+          const isPast = dateStr < todayStr;
+          
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={isPast}
+              onClick={() => onChange(dateStr)}
+              className={cn(
+                "w-full py-1.5 md:py-2 rounded-md flex items-center justify-center text-xs md:text-sm font-medium transition-all",
+                isSelected ? "bg-gold text-background font-bold shadow-[0_0_10px_rgba(201,169,110,0.5)]" : 
+                isPast ? "opacity-30 cursor-not-allowed" : "hover:bg-white/10 text-foreground"
+              )}
+            >
+              {d}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 const schema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(8, "Valid phone number is required"),
+  category: z.string().min(1, "Please select a category"),
   service: z.string().min(1, "Please select a service"),
   barber: z.string().optional(),
   date: z.string().min(1, "Date is required"),
@@ -19,23 +77,44 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
-const services = [
-  "Classic Cut", "Fade / Skin Fade", "Textured / Modern Cut", "Kids Cut",
-  "Beard Trim", "Full Shave (Hot Towel)", "Beard Design",
-  "Deep Conditioning", "Scalp Treatment", "Hair Coloring (Basic)", "Highlights"
-];
+const serviceCategories = {
+  "Men's Haircut": [
+    "Classic Cut",
+    "Fade / Skin Fade",
+    "Textured / Modern Cut",
+    "Kids Cut"
+  ],
+  "Beard & Shave": [
+    "Beard Trim",
+    "Full Shave (Hot Towel)",
+    "Beard Design"
+  ],
+  "Hair Treatment": [
+    "Deep Conditioning",
+    "Scalp Treatment",
+    "Hair Coloring (Basic)",
+    "Highlights"
+  ]
+};
 
 const barbers = ["Any", "Arif Rahman", "Dina Kusuma", "Bimo Satria", "Hana Pratiwi", "Reza Fauzan"];
-const timeSlots = ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
+const timeSlots = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"];
 
 export function BookingForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { barber: "Any" }
+    defaultValues: { barber: "Any", category: "", service: "" }
   });
+
+  const selectedCategory = watch("category");
+  const availableServices = selectedCategory ? serviceCategories[selectedCategory as keyof typeof serviceCategories] : [];
+
+
 
   const onSubmit = async (data: FormData) => {
     setIsSubmitting(true);
@@ -112,39 +191,105 @@ export function BookingForm() {
         </div>
       </div>
 
-      <div className="mb-6">
-        <label className="block text-sm text-muted mb-2 font-mono uppercase">Service *</label>
-        <select 
-          {...register("service")}
-          className="w-full bg-background/50 border border-white/10 rounded-none px-4 py-3 text-foreground focus:outline-none focus:border-gold transition-colors appearance-none"
-        >
-          <option value="" className="bg-background text-muted">Select a service...</option>
-          {services.map(s => <option key={s} value={s} className="bg-background text-foreground">{s}</option>)}
-        </select>
-        {errors.service && <p className="text-red-400 text-xs mt-1">{errors.service.message}</p>}
-      </div>
-
       <div className="grid md:grid-cols-2 gap-6 mb-6">
         <div>
-          <label className="block text-sm text-muted mb-2 font-mono uppercase">Date *</label>
-          <input 
-            {...register("date")} 
-            type="date"
-            min={new Date().toISOString().split('T')[0]}
-            className="w-full bg-background/50 border border-white/10 rounded-none px-4 py-3 text-foreground focus:outline-none focus:border-gold transition-colors [color-scheme:dark]"
-          />
-          {errors.date && <p className="text-red-400 text-xs mt-1">{errors.date.message}</p>}
-        </div>
-        <div>
-          <label className="block text-sm text-muted mb-2 font-mono uppercase">Time *</label>
+          <label className="block text-sm text-muted mb-2 font-mono uppercase">Category *</label>
           <select 
-            {...register("time")}
+            {...register("category", { 
+              onChange: () => setValue("service", "") 
+            })}
             className="w-full bg-background/50 border border-white/10 rounded-none px-4 py-3 text-foreground focus:outline-none focus:border-gold transition-colors appearance-none"
           >
-            <option value="" className="bg-background text-muted">Select time...</option>
-            {timeSlots.map(t => <option key={t} value={t} className="bg-background text-foreground">{t}</option>)}
+            <option value="" className="bg-background text-muted">Select a category...</option>
+            {Object.keys(serviceCategories).map(c => <option key={c} value={c} className="bg-background text-foreground">{c}</option>)}
           </select>
-          {errors.time && <p className="text-red-400 text-xs mt-1">{errors.time.message}</p>}
+          {errors.category && <p className="text-red-400 text-xs mt-1">{errors.category.message}</p>}
+        </div>
+        <div>
+          <label className="block text-sm text-muted mb-2 font-mono uppercase">Service *</label>
+          <select 
+            {...register("service")}
+            disabled={!selectedCategory}
+            className="w-full bg-background/50 border border-white/10 rounded-none px-4 py-3 text-foreground focus:outline-none focus:border-gold transition-colors appearance-none disabled:opacity-50"
+          >
+            <option value="" className="bg-background text-muted">Select a service...</option>
+            {availableServices?.map(s => <option key={s} value={s} className="bg-background text-foreground">{s}</option>)}
+          </select>
+          {errors.service && <p className="text-red-400 text-xs mt-1">{errors.service.message}</p>}
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-6 mb-8">
+        <div className="relative">
+          <label className="block text-sm text-muted mb-4 font-mono uppercase">Select Date *</label>
+          <button
+            type="button"
+            onClick={() => {
+              setIsDatePickerOpen(!isDatePickerOpen);
+              setIsTimePickerOpen(false);
+            }}
+            className="w-full bg-background/50 border border-white/10 rounded-md px-4 py-3 text-left flex justify-between items-center text-foreground hover:bg-white/5 transition-colors"
+          >
+            {watch("date") ? new Date(watch("date")).toLocaleDateString('en-GB') : "DD / MM / YYYY"}
+            <Calendar className="w-4 h-4 opacity-50" />
+          </button>
+          
+          {isDatePickerOpen && (
+            <div className="absolute z-50 top-[90px] left-0 w-full min-w-[300px]">
+              <CustomDatePicker 
+                value={watch("date")} 
+                onChange={(d) => {
+                  setValue("date", d, { shouldValidate: true });
+                  setIsDatePickerOpen(false);
+                }} 
+              />
+            </div>
+          )}
+          <input type="hidden" {...register("date")} />
+          {errors.date && <p className="text-red-400 text-xs mt-2">{errors.date.message}</p>}
+        </div>
+        <div className="relative">
+          <label className="block text-sm text-muted mb-4 font-mono uppercase">Select Time *</label>
+          <button
+            type="button"
+            onClick={() => {
+              setIsTimePickerOpen(!isTimePickerOpen);
+              setIsDatePickerOpen(false);
+            }}
+            className="w-full bg-background/50 border border-white/10 rounded-md px-4 py-3 text-left flex justify-between items-center text-foreground hover:bg-white/5 transition-colors"
+          >
+            {watch("time") || "Select a time"}
+            <Clock className="w-4 h-4 opacity-50" />
+          </button>
+
+          {isTimePickerOpen && (
+            <div className="absolute z-50 top-[90px] left-0 w-full min-w-[300px] bg-background/95 backdrop-blur-xl border border-white/10 rounded-md p-4 shadow-xl">
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 md:gap-3">
+                {timeSlots.map(t => {
+                  const isSelected = watch("time") === t;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => {
+                        setValue("time", t, { shouldValidate: true });
+                        setIsTimePickerOpen(false);
+                      }}
+                      className={cn(
+                        "py-2 border rounded-md transition-all text-xs md:text-sm font-medium tracking-wider",
+                        isSelected 
+                          ? "bg-gold border-gold text-background shadow-[0_0_15px_rgba(201,169,110,0.3)]" 
+                          : "bg-background/50 border-white/10 text-foreground hover:border-gold/50"
+                      )}
+                    >
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {errors.time && <p className="text-red-400 text-xs mt-2">{errors.time.message}</p>}
         </div>
       </div>
 

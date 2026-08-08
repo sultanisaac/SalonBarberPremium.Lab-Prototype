@@ -27,10 +27,10 @@ export default function Home() {
               </p>
             </FadeIn>
             <FadeIn className="flex flex-col sm:flex-row gap-4 mt-4">
-              <Link href="/book" className="px-8 py-4 bg-gold text-background font-medium hover:bg-gold/90 transition-colors text-center">
+              <Link href="/book" className="px-8 py-4 bg-gold text-background font-medium hover:bg-gold/90 transition-colors text-center rounded-md">
                 Book an Appointment
               </Link>
-              <Link href="/services" className="px-8 py-4 border border-muted text-foreground hover:border-gold hover:text-gold transition-colors text-center">
+              <Link href="/services" className="px-8 py-4 border border-muted text-foreground hover:border-gold hover:text-gold transition-colors text-center rounded-md">
                 Explore Services
               </Link>
             </FadeIn>
@@ -195,11 +195,11 @@ export default function Home() {
       </section>
 
       {/* Booking CTA Banner */}
-      <section className="w-full bg-background border-y border-gold/30 py-24 relative overflow-hidden z-10">
+      <section className="w-full bg-background border-y border-gold/30 py-12 relative overflow-hidden z-10">
         <div className="absolute inset-0 bg-gold/5 blur-3xl rounded-full" />
         <FadeIn className="relative z-10 text-center flex flex-col items-center">
-          <h2 className="text-4xl md:text-5xl text-foreground mb-8">Ready for your transformation?</h2>
-          <Link href="/book" className="px-10 py-5 bg-gold text-background font-medium hover:bg-gold/90 transition-colors text-lg tracking-wide shadow-[0_0_30px_rgba(201,169,110,0.3)]">
+          <h2 className="text-4xl md:text-5xl text-foreground mb-6">Ready for your transformation?</h2>
+          <Link href="/book" className="px-10 py-5 bg-gold text-background font-medium hover:bg-gold/90 transition-colors text-lg tracking-wide shadow-[0_0_30px_rgba(201,169,110,0.3)] rounded-md">
             Book Now
           </Link>
         </FadeIn>
