@@ -116,7 +116,6 @@ export const templates = {
                 <!-- Service Requested -->
                 <div class="details-group">
                     <h2 class="section-title">Service Requested</h2>
-                    <div class="details-row"><div class="details-cell details-label">Category</div><div class="details-cell details-value">${b.category || '-'}</div></div>
                     <div class="details-row"><div class="details-cell details-label">Service</div><div class="details-cell details-value">${b.service}</div></div>
                     <div class="details-row"><div class="details-cell details-label">Preferred Barber</div><div class="details-cell details-value highlight">${b.barber || 'Any available'}</div></div>
                 </div>
