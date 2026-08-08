@@ -14,8 +14,8 @@ export function PinProtection({ children }: { children: React.ReactNode }) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Default PIN 1234 for prototype if env var not set
-    const correctPin = process.env.NEXT_PUBLIC_ADMIN_PIN || "1234";
+    // Default PIN 271302 for prototype if env var not set
+    const correctPin = process.env.NEXT_PUBLIC_ADMIN_PIN || "271302";
     if (pin === correctPin) {
       localStorage.setItem("admin_auth", "true");
       setIsAuthenticated(true);
