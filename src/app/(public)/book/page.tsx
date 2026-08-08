@@ -7,7 +7,7 @@ export default function BookPage() {
       <FadeIn className="text-center mb-16">
         <h1 className="text-5xl font-display text-gold mb-6">Book an Appointment</h1>
         <p className="text-muted text-lg">
-          Reserve your spot at SBPlab. Please fill out the form below and we will confirm your appointment shortly.
+          Reserve your spot at Salon Barber Premium. Please fill out the form below and we will confirm your appointment shortly.
         </p>
       </FadeIn>
 
