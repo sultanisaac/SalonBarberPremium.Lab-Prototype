@@ -1,5 +1,6 @@
 import { PinProtection } from "@/components/PinProtection";
 import { Sidebar } from "@/components/Sidebar";
+import { PrototypeNotice } from "@/components/PrototypeNotice";
 
 export default function AdminLayout({
   children,
@@ -8,7 +9,9 @@ export default function AdminLayout({
 }) {
   return (
     <PinProtection>
-      <div className="flex min-h-screen bg-background text-foreground">
+      <div className="flex flex-col min-h-screen bg-background text-foreground">
+        <PrototypeNotice />
+        <div className="flex flex-grow">
         <Sidebar />
         <main className="flex-grow flex flex-col">
           {/* Mobile Header */}
@@ -19,6 +22,7 @@ export default function AdminLayout({
             {children}
           </div>
         </main>
+        </div>
       </div>
     </PinProtection>
   );

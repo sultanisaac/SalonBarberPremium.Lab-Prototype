@@ -1,5 +1,6 @@
 "use client";
 import Link from 'next/link';
+import { PrototypeNotice } from './PrototypeNotice';
 import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -24,10 +25,12 @@ export function Header() {
   }, []);
 
   return (
-    <header className={cn(
-      "fixed top-12 left-0 right-0 z-50 transition-all duration-300 border-b",
-      scrolled ? "bg-background/80 backdrop-blur-md border-white/10 py-4" : "bg-transparent border-transparent py-6"
-    )}>
+    <div className="fixed top-0 left-0 right-0 z-50 flex flex-col">
+      <PrototypeNotice />
+      <header className={cn(
+        "transition-all duration-300 border-b w-full",
+        scrolled ? "bg-background/80 backdrop-blur-md border-white/10 py-4" : "bg-transparent border-transparent py-6"
+      )}>
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3">
           <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-10 w-auto object-contain" />
@@ -82,6 +85,7 @@ export function Header() {
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+      </header>
+    </div>
   );
 }

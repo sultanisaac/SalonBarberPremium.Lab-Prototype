@@ -24,7 +24,7 @@ export default function Home() {
             </FadeIn>
             <FadeIn>
               <p className="text-lg md:text-xl text-muted max-w-md">
-                Premium grooming experience — tailored for you. Step into a world of sophisticated styling.
+                Premium grooming experience tailored for you. Step into a world of sophisticated styling.
               </p>
             </FadeIn>
             <FadeIn className="flex flex-col sm:flex-row gap-4 mt-4">
@@ -40,8 +40,8 @@ export default function Home() {
       </section>
 
       {/* Social Proof Strip */}
-      <div className="w-full bg-warm/10 border-y border-white/5 py-4 overflow-hidden flex whitespace-nowrap z-10">
-        <div className="animate-marquee flex gap-16 items-center text-sm font-mono text-gold/80 tracking-widest uppercase">
+      <div className="w-full bg-warm/10 border-y border-white/5 py-4 overflow-hidden flex flex-nowrap z-10">
+        <div className="animate-marquee flex shrink-0 gap-16 pr-16 items-center text-sm font-mono text-gold/80 tracking-widest uppercase">
           <span>500+ Happy Clients</span>
           <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
           <span>5-Star Rated</span>
@@ -57,6 +57,25 @@ export default function Home() {
           <span>Est. 2018</span>
           <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
           <span>Award-Winning Stylists</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+        </div>
+        <div className="animate-marquee flex shrink-0 gap-16 pr-16 items-center text-sm font-mono text-gold/80 tracking-widest uppercase" aria-hidden="true">
+          <span>500+ Happy Clients</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span>5-Star Rated</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span>Est. 2018</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span>Award-Winning Stylists</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span>500+ Happy Clients</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span>5-Star Rated</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span>Est. 2018</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span>Award-Winning Stylists</span>
+          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
         </div>
       </div>
 
@@ -154,7 +173,7 @@ export default function Home() {
                 {[1,2,3,4,5].map(s => <Star key={s} className="w-4 h-4 fill-current" />)}
               </div>
               <p className="text-foreground/80 italic">"An absolute game changer. The attention to detail is unmatched. Highly recommended."</p>
-              <p className="text-sm font-mono text-muted uppercase mt-auto pt-4">- Client {i}</p>
+              <p className="text-sm font-mono text-muted uppercase mt-auto pt-4">Client {i}</p>
             </div>
           ))}
         </StaggerContainer>
