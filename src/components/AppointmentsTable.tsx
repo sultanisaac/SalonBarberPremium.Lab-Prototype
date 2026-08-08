@@ -2,13 +2,30 @@
 import { useState } from "react";
 import { type Booking } from "@/actions/kv";
 import { BookingModal } from "./BookingModal";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Search } from "lucide-react";
 
 export function AppointmentsTable({ bookings }: { bookings: Booking[] }) {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [search, setSearch] = useState("");
+
+  const filteredBookings = bookings.filter(b => 
+    b.name.toLowerCase().includes(search.toLowerCase()) || 
+    b.phone.toLowerCase().includes(search.toLowerCase()) ||
+    b.service.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <>
+      <div className="mb-4 flex items-center gap-2 glass-card px-3 py-2 w-full md:w-80 transition-all focus-within:ring-1 focus-within:ring-gold/50">
+        <Search className="w-4 h-4 text-muted shrink-0" />
+        <input 
+          type="text" 
+          placeholder="Search by name, phone, or service..." 
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="text-sm outline-none bg-transparent w-full placeholder:text-muted/70 text-foreground"
+        />
+      </div>
       <div className="glass-card overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
@@ -22,11 +39,11 @@ export function AppointmentsTable({ bookings }: { bookings: Booking[] }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
-            {bookings.length === 0 ? (
+            {filteredBookings.length === 0 ? (
               <tr>
                 <td colSpan={6} className="p-8 text-center text-muted">No appointments found.</td>
               </tr>
-            ) : bookings.map(booking => (
+            ) : filteredBookings.map(booking => (
               <tr key={booking.id} className="hover:bg-white/5 transition-colors group">
                 <td className="p-4">
                   <div className="font-medium text-foreground">{booking.date}</div>
