@@ -50,17 +50,24 @@ export function BookingModal({ booking, onClose }: { booking: Booking | null; on
     <AnimatePresence>
       <motion.div 
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[100] flex justify-end"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
       >
         <div className="absolute inset-0 cursor-pointer" onClick={onClose} />
         <motion.div 
-          initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }}
-          transition={{ type: "spring", damping: 25, stiffness: 200 }}
-          className="relative w-full max-w-md bg-background border-l border-white/10 h-full overflow-y-auto p-6 md:p-8 flex flex-col"
+          initial={{ scale: 0.95, opacity: 0 }} 
+          animate={{ scale: 1, opacity: 1 }} 
+          exit={{ scale: 0.95, opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="relative w-full max-w-lg glass-card border border-gold/20 shadow-2xl max-h-[90vh] overflow-y-auto p-6 md:p-8 flex flex-col"
         >
-          <div className="flex justify-between items-center mb-8">
+          <div className="flex justify-between items-start mb-6">
             <h2 className="font-display text-2xl text-gold">Booking Details</h2>
-            <button onClick={onClose}><X className="w-6 h-6 text-foreground" /></button>
+            <button 
+              onClick={onClose}
+              className="p-2 text-muted hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-all"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
           <div className="flex flex-col gap-6 flex-grow">
