@@ -13,7 +13,7 @@ interface CalendarProps {
 }
 
 export default function Calendar({ initialBookings }: CalendarProps) {
-  const [currentDate, setCurrentDate] = useState(new Date("2024-05-20")); // Default based on mock data
+  const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
 
   const [viewMode, setViewMode] = useState<"daily" | "weekly" | "monthly">("weekly");
