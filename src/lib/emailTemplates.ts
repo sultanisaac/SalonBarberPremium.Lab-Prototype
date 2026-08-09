@@ -1,5 +1,13 @@
 import { Booking } from "@/actions/kv";
+import { format, parseISO } from "date-fns";
 
+const formatDate = (dateString: string) => {
+  try {
+    return format(parseISO(dateString), "MMMM do yyyy");
+  } catch (e) {
+    return dateString;
+  }
+};
 const baseTemplate = (content: string) => `
 <!DOCTYPE html>
 <html>
@@ -35,7 +43,7 @@ const baseTemplate = (content: string) => `
 
 const getBookingDetailsHtml = (b: Booking) => `
   <div class="details-box">
-    <div class="details-row"><span class="details-label">Date & Time</span><span class="details-value">${b.date} at ${b.time}</span></div>
+    <div class="details-row"><span class="details-label">Date & Time</span><span class="details-value">${formatDate(b.date)} at ${b.time}</span></div>
     <div class="details-row"><span class="details-label">Service</span><span class="details-value">${b.service}</span></div>
     <div class="details-row"><span class="details-label">Stylist</span><span class="details-value">${b.barber || 'Any available'}</span></div>
   </div>
@@ -122,7 +130,7 @@ export const templates = {
                 <!-- Date & Time -->
                 <div class="details-group">
                     <h2 class="section-title">Date & Time</h2>
-                    <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${b.date}</div></div>
+                    <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${formatDate(b.date)}</div></div>
                     <div class="details-row"><div class="details-cell details-label">Time</div><div class="details-cell details-value">${b.time}</div></div>
                 </div>
                 <!-- Additional Notes -->
@@ -201,7 +209,7 @@ export const templates = {
             <!-- Details Box -->
             <div class="details-box">
                 <div class="details-row"><div class="details-cell details-label">Service</div><div class="details-cell details-value">${b.service}</div></div>
-                <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${b.date}</div></div>
+                <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${formatDate(b.date)}</div></div>
                 <div class="details-row"><div class="details-cell details-label">Time</div><div class="details-cell details-value">${b.time}</div></div>
             </div>
             <!-- Important Notice -->
@@ -276,7 +284,7 @@ export const templates = {
                 <h2 class="section-title">Your Booking Details</h2>
                 <div class="details-row"><div class="details-cell details-label">Service</div><div class="details-cell details-value">${b.service}</div></div>
                 <div class="details-row"><div class="details-cell details-label">Professional</div><div class="details-cell details-value">${b.barber || 'Any available'}</div></div>
-                <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${b.date}</div></div>
+                <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${formatDate(b.date)}</div></div>
                 <div class="details-row"><div class="details-cell details-label">Time</div><div class="details-cell details-value">${b.time}</div></div>
             </div>
             <p>We look forward to welcoming you. If you need to reschedule or cancel your appointment, please contact us at least 24 hours in advance.</p>
@@ -348,7 +356,7 @@ export const templates = {
                 <h2 class="section-title">Request Update</h2>
                 <p style="margin-bottom: 20px;">Unfortunately, we are unable to accommodate your appointment request for:</p>
                 <div class="details-row"><div class="details-cell details-label">Service</div><div class="details-cell details-value">${b.service}</div></div>
-                <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${b.date}</div></div>
+                <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${formatDate(b.date)}</div></div>
                 <div class="details-row"><div class="details-cell details-label">Time</div><div class="details-cell details-value">${b.time}</div></div>
                 ${b.cancelReason ? `<p style="color: #F5F0EB; margin-top: 15px;">Reason: ${b.cancelReason}</p>` : ''}
                 <div style="text-align: center; margin-top: 30px;">
@@ -424,7 +432,7 @@ export const templates = {
             <div class="details-box">
                 <h2 class="section-title">Cancelled Appointment</h2>
                 <div class="details-row"><div class="details-cell details-label">Service</div><div class="details-cell details-value">${b.service}</div></div>
-                <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${b.date}</div></div>
+                <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${formatDate(b.date)}</div></div>
                 <div class="details-row"><div class="details-cell details-label">Time</div><div class="details-cell details-value">${b.time}</div></div>
             </div>
             <p>We hope to see you again in the future. Whenever you are ready for your next cut, simply visit our website to book your spot.</p>
