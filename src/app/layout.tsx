@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "SBPlab | Salon Barber Premium",
     description: "Where Craft Meets Precision. Premium grooming experience tailored for you.",
-    url: "https://salonbarberpremium.com",
+    url: "https://salonbarberpremiumlab-prototype.vercel.app/",
     siteName: "Salon Barber Premium",
     images: [
       {
