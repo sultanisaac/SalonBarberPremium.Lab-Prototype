@@ -8,6 +8,28 @@ const dmMono = DM_Mono({ weight: ["400", "500"], subsets: ["latin"], variable: '
 export const metadata: Metadata = {
   title: "SBPlab | Salon Barber Premium",
   description: "Where Craft Meets Precision. Premium grooming experience tailored for you.",
+  openGraph: {
+    title: "SBPlab | Salon Barber Premium",
+    description: "Where Craft Meets Precision. Premium grooming experience tailored for you.",
+    url: "https://salonbarberpremium.com",
+    siteName: "Salon Barber Premium",
+    images: [
+      {
+        url: "/images/Hero-section.png",
+        width: 1200,
+        height: 630,
+        alt: "Salon Barber Premium Preview",
+      },
+    ],
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SBPlab | Salon Barber Premium",
+    description: "Where Craft Meets Precision. Premium grooming experience tailored for you.",
+    images: ["/images/Hero-section.png"],
+  },
 };
 
 export default function RootLayout({
