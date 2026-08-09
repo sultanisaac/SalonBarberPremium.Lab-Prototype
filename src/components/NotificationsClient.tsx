@@ -145,57 +145,51 @@ export default function NotificationsClient({ bookings }: { bookings: Booking[] 
               key={booking.id}
               onClick={() => setSelectedBooking(booking)}
               className={cn(
-                "flex flex-col sm:flex-row gap-4 p-4 md:p-5 rounded-lg border transition-all cursor-pointer group glass-card",
+                "flex flex-row gap-3 p-3 md:p-4 rounded-lg border transition-all cursor-pointer group glass-card items-center",
                 isSelected ? 'border-gold shadow-md bg-gold/5 ring-1 ring-gold/20' : 'hover:border-gold/30 hover:bg-white/5'
               )}
             >
-              <div className="flex items-start gap-4 flex-1">
-                <div onClick={(e) => toggleSelect(booking.id, e)} className="mt-1 flex-shrink-0 cursor-pointer p-1">
-                  <input 
-                    type="checkbox" 
-                    checked={isSelected}
-                    readOnly
-                    className="w-4 h-4 rounded text-gold focus:ring-gold border-white/20 bg-background pointer-events-none"
-                  />
-                </div>
-                
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${bgClass} ${borderClass} border`}>
-                  {icon}
-                </div>
-                
-                <div className="flex-1">
-                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 mb-1">
-                    <h3 className="font-bold text-foreground">
-                      {booking.status === 'pending' ? 'New Booking Request' : 
-                       booking.status === 'confirmed' ? 'Appointment Confirmed' : 
-                       booking.status === 'declined' ? 'Request Declined' : 'Appointment Cancelled'}
-                    </h3>
-                    <span className={cn(
-                      "text-xs font-mono uppercase tracking-wider shrink-0 px-2.5 py-1 rounded-sm border",
-                      booking.status === "pending" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
-                      booking.status === "confirmed" ? "bg-green-500/10 text-green-400 border-green-500/20" :
-                      booking.status === "declined" ? "bg-red-500/10 text-red-400 border-red-500/20" :
-                      "bg-white/5 text-muted border-white/10"
-                    )}>
-                      {booking.status}
-                    </span>
+              <div onClick={(e) => toggleSelect(booking.id, e)} className="flex-shrink-0 cursor-pointer p-1">
+                <input 
+                  type="checkbox" 
+                  checked={isSelected}
+                  readOnly
+                  className="w-4 h-4 rounded text-gold focus:ring-gold border-white/20 bg-background pointer-events-none"
+                />
+              </div>
+              
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${bgClass} ${borderClass} border hidden sm:flex`}>
+                {icon}
+              </div>
+              
+              <div className="flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 w-full">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-bold text-base text-foreground">{booking.name}</h3>
+                    <span className="text-muted/50 hidden sm:inline">•</span>
+                    <span className="text-sm font-medium text-gold">{booking.service}</span>
                   </div>
-                  
-                  <p className="text-sm text-muted leading-relaxed mb-3">
-                    <span className="font-semibold text-foreground">{booking.name}</span> has an appointment status of <span className="lowercase font-semibold">{booking.status}</span> for <span className="font-medium text-gold">{booking.service}</span>.
-                  </p>
-
-                  <div className="flex flex-wrap gap-2 text-xs font-mono text-muted">
-                    <span className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-2.5 py-1 rounded-sm">
+                  <div className="flex items-center gap-3 text-xs font-mono text-muted">
+                    <span className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5" />
                       {format(parseISO(booking.date), "MMM d, yyyy")}
                     </span>
-                    <span className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-2.5 py-1 rounded-sm">
+                    <span className="flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5" />
                       {booking.time}
                     </span>
                   </div>
                 </div>
+                
+                <span className={cn(
+                  "text-[10px] font-bold uppercase tracking-wider shrink-0 px-2 py-0.5 rounded-sm border self-start sm:self-auto",
+                  booking.status === "pending" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
+                  booking.status === "confirmed" ? "bg-green-500/10 text-green-400 border-green-500/20" :
+                  booking.status === "declined" ? "bg-red-500/10 text-red-400 border-red-500/20" :
+                  "bg-white/5 text-muted border-white/10"
+                )}>
+                  {booking.status}
+                </span>
               </div>
             </div>
           );

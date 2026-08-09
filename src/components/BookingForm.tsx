@@ -1,9 +1,9 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { submitBooking } from "@/actions/booking";
+import { submitBooking, fetchAllBookings } from "@/actions/booking";
 import { FadeIn } from "@/components/Animations";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Calendar, Clock } from "lucide-react";
@@ -105,6 +105,7 @@ export function BookingForm() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
+  const [activeBookings, setActiveBookings] = useState<any[]>([]);
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -114,7 +115,26 @@ export function BookingForm() {
   const selectedCategory = watch("category");
   const availableServices = selectedCategory ? serviceCategories[selectedCategory as keyof typeof serviceCategories] : [];
 
+  useEffect(() => {
+    fetchAllBookings().then(bookings => {
+      setActiveBookings(bookings.filter((b: any) => b.status === "pending" || b.status === "confirmed"));
+    }).catch(console.error);
+  }, []);
 
+  const isSlotBooked = (t: string) => {
+    const selectedDate = watch("date");
+    const selectedBarber = watch("barber");
+    if (!selectedDate) return false;
+
+    const bookingsAtSlot = activeBookings.filter(b => b.date === selectedDate && b.time === t);
+    
+    if (selectedBarber === "Any") {
+      const specificBarbersCount = barbers.filter(b => b !== "Any").length;
+      return bookingsAtSlot.length >= specificBarbersCount;
+    } else {
+      return bookingsAtSlot.some(b => b.barber === selectedBarber);
+    }
+  };
 
   const onSubmit = async (data: FormData) => {
     setIsSubmitting(true);
@@ -137,7 +157,8 @@ export function BookingForm() {
         <div className="w-16 h-16 bg-gold text-background rounded-full flex items-center justify-center mx-auto mb-6 text-3xl">✓</div>
         <h3 className="text-3xl font-display text-gold mb-4">Request Received</h3>
         <p className="text-muted mb-8 max-w-md mx-auto">
-          Your appointment request has been submitted. We will review it and send a confirmation email shortly.
+          Your appointment request has been submitted. We will review it and send a confirmation email shortly.<br /><br />
+          <span className="text-sm opacity-80">Please also check your inbox or spam folder.</span>
         </p>
         <button onClick={() => setIsSuccess(false)} className="text-foreground hover:text-gold transition-colors underline">
           Book another appointment
@@ -267,16 +288,19 @@ export function BookingForm() {
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 md:gap-3">
                 {timeSlots.map(t => {
                   const isSelected = watch("time") === t;
+                  const disabled = isSlotBooked(t);
                   return (
                     <button
                       key={t}
                       type="button"
+                      disabled={disabled}
                       onClick={() => {
                         setValue("time", t, { shouldValidate: true });
                         setIsTimePickerOpen(false);
                       }}
                       className={cn(
                         "py-2 border rounded-md transition-all text-xs md:text-sm font-medium tracking-wider",
+                        disabled ? "bg-background/20 border-white/5 text-muted opacity-30 cursor-not-allowed" :
                         isSelected 
                           ? "bg-gold border-gold text-background shadow-[0_0_15px_rgba(201,169,110,0.3)]" 
                           : "bg-background/50 border-white/10 text-foreground hover:border-gold/50"

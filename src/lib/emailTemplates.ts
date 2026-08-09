@@ -358,7 +358,7 @@ export const templates = {
                 <div class="details-row"><div class="details-cell details-label">Service</div><div class="details-cell details-value">${b.service}</div></div>
                 <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${formatDate(b.date)}</div></div>
                 <div class="details-row"><div class="details-cell details-label">Time</div><div class="details-cell details-value">${b.time}</div></div>
-                ${b.cancelReason ? `<p style="color: #F5F0EB; margin-top: 15px;">Reason: ${b.cancelReason}</p>` : ''}
+                ${b.cancelReason ? `<div class="details-row" style="margin-top: 20px;"><div class="details-cell details-label" style="color: #F87171;">Reason for Decline</div><div class="details-cell details-value" style="text-decoration: none; font-style: italic; opacity: 1;">${b.cancelReason}</div></div>` : ''}
                 <div style="text-align: center; margin-top: 30px;">
                      <a href="${baseUrl}/book" class="btn-primary">Change booking</a>
                 </div>
@@ -434,6 +434,7 @@ export const templates = {
                 <div class="details-row"><div class="details-cell details-label">Service</div><div class="details-cell details-value">${b.service}</div></div>
                 <div class="details-row"><div class="details-cell details-label">Date</div><div class="details-cell details-value">${formatDate(b.date)}</div></div>
                 <div class="details-row"><div class="details-cell details-label">Time</div><div class="details-cell details-value">${b.time}</div></div>
+                ${b.cancelReason ? `<div class="details-row" style="margin-top: 20px;"><div class="details-cell details-label" style="color: #F87171;">Reason for Cancellation</div><div class="details-cell details-value" style="text-decoration: none; font-style: italic; opacity: 1;">${b.cancelReason}</div></div>` : ''}
             </div>
             <p>We hope to see you again in the future. Whenever you are ready for your next cut, simply visit our website to book your spot.</p>
             <div class="btn-container">

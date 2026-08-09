@@ -13,7 +13,7 @@ interface CalendarProps {
 }
 
 export default function Calendar({ initialBookings }: CalendarProps) {
-  const [currentDate, setCurrentDate] = useState(new Date("2024-05-20")); // Default based on mock data
+  const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
 
   const [viewMode, setViewMode] = useState<"daily" | "weekly" | "monthly">("weekly");
@@ -93,346 +93,348 @@ export default function Calendar({ initialBookings }: CalendarProps) {
   }
 
   return (
-    <div className="glass-card rounded-2xl overflow-hidden flex flex-col h-[calc(100vh-15rem)] min-h-[500px] animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-4 md:px-6 py-4 border-b border-white/10 bg-white/5">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex gap-2">
-            <select 
-              value={currentDate.getMonth()}
-              onChange={handleMonthChange}
-              className="font-display text-xl md:text-2xl text-gold bg-transparent border-none cursor-pointer focus:outline-none hover:bg-white/5 rounded-md px-1"
-            >
-              {Array.from({ length: 12 }).map((_, i) => (
-                <option key={i} value={i} className="bg-background text-foreground">
-                  {format(new Date(2024, i, 1), "MMMM")}
-                </option>
-              ))}
-            </select>
-            <select 
-              value={currentDate.getFullYear()}
-              onChange={handleYearChange}
-              className="font-display text-xl md:text-2xl text-gold bg-transparent border-none cursor-pointer focus:outline-none hover:bg-white/5 rounded-md px-1"
-            >
-              {Array.from({ length: 10 }).map((_, i) => {
-                const yearOption = new Date().getFullYear() - 2 + i; // from 2 years ago to 7 years ahead
-                return <option key={yearOption} value={yearOption} className="bg-background text-foreground">{yearOption}</option>;
-              })}
-            </select>
-          </div>
-          
-          {filterMode !== "all" && (
-            <span className={cn(
-              "text-xs font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wider shrink-0 border",
-              filterMode === "pending" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : 
-              filterMode === "confirmed" ? "bg-green-500/10 text-green-400 border-green-500/20" : 
-              "bg-red-500/10 text-red-400 border-red-500/20"
-            )}>
-              {filterMode} Only
-            </span>
-          )}
-        </div>
-        
-        <div className="flex flex-wrap items-center gap-2 md:gap-4">
-          <div className="hidden md:flex items-center bg-white/5 rounded-lg p-1 border border-white/10 shrink-0">
-            <button 
-              onClick={() => setViewMode("daily")}
-              className={cn("px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm font-medium rounded-md transition-colors", viewMode === "daily" ? "bg-white/10 text-gold shadow-sm" : "text-muted hover:text-foreground")}
-            >Daily</button>
-            <button 
-              onClick={() => setViewMode("weekly")}
-              className={cn("px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm font-medium rounded-md transition-colors", viewMode === "weekly" ? "bg-white/10 text-gold shadow-sm" : "text-muted hover:text-foreground")}
-            >Weekly</button>
-            <button 
-              onClick={() => setViewMode("monthly")}
-              className={cn("px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm font-medium rounded-md transition-colors", viewMode === "monthly" ? "bg-white/10 text-gold shadow-sm" : "text-muted hover:text-foreground")}
-            >Monthly</button>
-          </div>
-          
-          <div className="flex items-center gap-1 shrink-0">
-            <button onClick={handlePrevWeek} className="p-1.5 md:p-2 hover:bg-white/10 rounded-md text-foreground transition-colors">
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button onClick={handleNextWeek} className="p-1.5 md:p-2 hover:bg-white/10 rounded-md text-foreground transition-colors">
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-          
-          <div className="relative shrink-0" ref={filterDropdownRef}>
-            <button 
-              onClick={() => setShowFilterDropdown(!showFilterDropdown)}
-              className={cn("p-2 border rounded-md transition-colors", filterMode !== "all" ? "bg-gold/10 border-gold text-gold" : "border-white/10 text-foreground hover:bg-white/10")}
-              title="Toggle Filters"
-            >
-              <Filter className="w-5 h-5" />
-            </button>
+    <>
+      <div className="glass-card rounded-2xl overflow-hidden flex flex-col h-[calc(100vh-15rem)] min-h-[500px] animate-in fade-in slide-in-from-bottom-4 duration-500">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-4 md:px-6 py-4 border-b border-white/10 bg-white/5">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex gap-2">
+              <select 
+                value={currentDate.getMonth()}
+                onChange={handleMonthChange}
+                className="font-display text-xl md:text-2xl text-gold bg-transparent border-none cursor-pointer focus:outline-none hover:bg-white/5 rounded-md px-1"
+              >
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <option key={i} value={i} className="bg-background text-foreground">
+                    {format(new Date(2024, i, 1), "MMMM")}
+                  </option>
+                ))}
+              </select>
+              <select 
+                value={currentDate.getFullYear()}
+                onChange={handleYearChange}
+                className="font-display text-xl md:text-2xl text-gold bg-transparent border-none cursor-pointer focus:outline-none hover:bg-white/5 rounded-md px-1"
+              >
+                {Array.from({ length: 10 }).map((_, i) => {
+                  const yearOption = new Date().getFullYear() - 2 + i; // from 2 years ago to 7 years ahead
+                  return <option key={yearOption} value={yearOption} className="bg-background text-foreground">{yearOption}</option>;
+                })}
+              </select>
+            </div>
             
-            {showFilterDropdown && (
-              <div className="absolute left-0 md:left-auto md:right-0 mt-2 w-48 bg-background rounded-xl shadow-xl border border-white/10 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                <div className="p-2">
-                  <p className="px-3 py-1.5 text-xs font-mono text-muted uppercase tracking-wider mb-1">Filter By Status</p>
-                  {(["all", "pending", "confirmed", "declined"] as const).map(status => (
-                    <button
-                      key={status}
-                      onClick={() => {
-                        setFilterMode(status);
-                        setShowFilterDropdown(false);
-                      }}
-                      className={cn(
-                        "w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors mb-1 capitalize",
-                        filterMode === status ? "bg-gold/10 text-gold" : "hover:bg-white/5 text-foreground"
-                      )}
-                    >
-                      {status === "all" ? "All Appointments" : status}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            {filterMode !== "all" && (
+              <span className={cn(
+                "text-xs font-semibold px-2 py-0.5 rounded-sm uppercase tracking-wider shrink-0 border",
+                filterMode === "pending" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" : 
+                filterMode === "confirmed" ? "bg-green-500/10 text-green-400 border-green-500/20" : 
+                "bg-red-500/10 text-red-400 border-red-500/20"
+              )}>
+                {filterMode} Only
+              </span>
             )}
           </div>
+          
+          <div className="flex flex-wrap items-center gap-2 md:gap-4">
+            <div className="hidden md:flex items-center bg-white/5 rounded-lg p-1 border border-white/10 shrink-0">
+              <button 
+                onClick={() => setViewMode("daily")}
+                className={cn("px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm font-medium rounded-md transition-colors", viewMode === "daily" ? "bg-white/10 text-gold shadow-sm" : "text-muted hover:text-foreground")}
+              >Daily</button>
+              <button 
+                onClick={() => setViewMode("weekly")}
+                className={cn("px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm font-medium rounded-md transition-colors", viewMode === "weekly" ? "bg-white/10 text-gold shadow-sm" : "text-muted hover:text-foreground")}
+              >Weekly</button>
+              <button 
+                onClick={() => setViewMode("monthly")}
+                className={cn("px-3 md:px-4 py-1 md:py-1.5 text-xs md:text-sm font-medium rounded-md transition-colors", viewMode === "monthly" ? "bg-white/10 text-gold shadow-sm" : "text-muted hover:text-foreground")}
+              >Monthly</button>
+            </div>
+            
+            <div className="flex items-center gap-1 shrink-0">
+              <button onClick={handlePrevWeek} className="p-1.5 md:p-2 hover:bg-white/10 rounded-md text-foreground transition-colors">
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button onClick={handleNextWeek} className="p-1.5 md:p-2 hover:bg-white/10 rounded-md text-foreground transition-colors">
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="relative shrink-0" ref={filterDropdownRef}>
+              <button 
+                onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+                className={cn("p-2 border rounded-md transition-colors", filterMode !== "all" ? "bg-gold/10 border-gold text-gold" : "border-white/10 text-foreground hover:bg-white/10")}
+                title="Toggle Filters"
+              >
+                <Filter className="w-5 h-5" />
+              </button>
+              
+              {showFilterDropdown && (
+                <div className="absolute left-0 md:left-auto md:right-0 mt-2 w-48 bg-background rounded-xl shadow-xl border border-white/10 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="p-2">
+                    <p className="px-3 py-1.5 text-xs font-mono text-muted uppercase tracking-wider mb-1">Filter By Status</p>
+                    {(["all", "pending", "confirmed", "declined"] as const).map(status => (
+                      <button
+                        key={status}
+                        onClick={() => {
+                          setFilterMode(status);
+                          setShowFilterDropdown(false);
+                        }}
+                        className={cn(
+                          "w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors mb-1 capitalize",
+                          filterMode === status ? "bg-gold/10 text-gold" : "hover:bg-white/5 text-foreground"
+                        )}
+                      >
+                        {status === "all" ? "All Appointments" : status}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* Grid */}
-      <div className="flex-1 overflow-auto custom-scrollbar">
-        {viewMode === "daily" ? (
-          <div className="min-w-full flex flex-col h-full p-3 md:p-6 bg-background/50">
-            {/* Mobile Calendar Grid */}
-            <div className="glass-card p-4 md:p-6 mb-6 shrink-0">
-              {/* Days of week header */}
-              <div className="grid grid-cols-7 mb-3">
+        {/* Grid */}
+        <div className="flex-1 overflow-auto custom-scrollbar">
+          {viewMode === "daily" ? (
+            <div className="min-w-full flex flex-col h-full p-3 md:p-6 bg-background/50">
+              {/* Mobile Calendar Grid */}
+              <div className="glass-card p-4 md:p-6 mb-6 shrink-0">
+                {/* Days of week header */}
+                <div className="grid grid-cols-7 mb-3">
+                  {weekDays.map((day, i) => (
+                    <div key={i} className="text-center">
+                      <span className="text-[10px] md:text-xs font-mono text-muted uppercase tracking-wider">{format(day, "EEE")}</span>
+                    </div>
+                  ))}
+                </div>
+                
+                {/* Month days grid */}
+                <div className="grid grid-cols-7 gap-y-2 gap-x-1">
+                  {monthDays.map((day, i) => {
+                    const isCurrentMonth = day.getMonth() === currentDate.getMonth();
+                    const isSelected = isSameDay(day, currentDate);
+                    const hasBookings = filteredBookings.some(b => isSameDay(parseISO(b.date), day));
+                    
+                    return (
+                      <button
+                        key={i}
+                        onClick={() => setCurrentDate(day)}
+                        className="flex flex-col items-center justify-center relative py-1.5"
+                      >
+                        <span className={cn(
+                          "w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl text-sm md:text-base font-semibold transition-all",
+                          isSelected ? "bg-gold text-black shadow-md shadow-gold/30 scale-110" : 
+                          !isCurrentMonth ? "text-muted" : "text-foreground hover:bg-white/10",
+                        )}>
+                          {format(day, "d")}
+                        </span>
+                        {hasBookings && !isSelected && (
+                          <span className="absolute bottom-0 w-1.5 h-1.5 rounded-full bg-gold shadow-sm"></span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Selected Day Agenda */}
+              <div className="flex-1 flex flex-col">
+                <div className="flex items-center justify-between mb-4 px-1">
+                  <h3 className="font-display text-lg md:text-xl font-bold text-gold">
+                    {isSameDay(currentDate, new Date()) ? "Today's Schedule" : format(currentDate, "MMMM d, yyyy")}
+                  </h3>
+                  <span className="text-xs font-semibold text-muted bg-white/5 border border-white/10 px-2.5 py-1 rounded-sm">
+                    {filteredBookings.filter(b => isSameDay(parseISO(b.date), currentDate)).length} Appointments
+                  </span>
+                </div>
+                
+                <div className="space-y-3 pb-8">
+                  {timeSlots.map(time => {
+                    const cellBookings = getBookingsForDateTime(currentDate, time);
+                    if (cellBookings.length === 0) return null;
+                    
+                    return cellBookings.map(booking => (
+                      <button
+                        key={booking.id}
+                        onClick={() => setSelectedBooking(booking)}
+                        className={cn(
+                          "w-full text-left p-4 md:p-5 rounded-lg transition-all shadow-sm flex items-start gap-4 md:gap-5 border",
+                          booking.status === "pending" ? "bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20" :
+                          booking.status === "confirmed" ? "bg-green-500/10 border-green-500/20 hover:bg-green-500/20" :
+                          "bg-red-500/10 border-red-500/20 hover:bg-red-500/20"
+                        )}
+                      >
+                        <div className={cn(
+                          "font-bold text-sm md:text-base min-w-[65px] pt-1",
+                          booking.status === "pending" ? "text-amber-400" :
+                          booking.status === "confirmed" ? "text-green-400" :
+                          "text-red-400"
+                        )}>
+                          {booking.time}
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex flex-wrap justify-between items-start gap-2 mb-1">
+                            <p className="font-bold text-base md:text-lg text-foreground">
+                              {booking.name}
+                            </p>
+                            <span className={cn(
+                              "text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-sm shrink-0 border",
+                              booking.status === "pending" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
+                              booking.status === "confirmed" ? "bg-green-500/10 text-green-400 border-green-500/20" :
+                              "bg-red-500/10 text-red-400 border-red-500/20"
+                            )}>
+                              {booking.status}
+                            </span>
+                          </div>
+                          <p className="text-sm font-medium mb-2 text-foreground/80">
+                            {booking.service} {booking.barber ? `with ${booking.barber}` : ""}
+                          </p>
+                          {booking.phone && (
+                            <p className="text-xs text-muted flex items-center gap-1.5 bg-white/5 w-fit px-2 py-1 rounded-sm border border-white/5">
+                              <span className="opacity-70 text-[10px]">📞</span> {booking.phone}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    ));
+                  })}
+                  
+                  {filteredBookings.filter(b => isSameDay(parseISO(b.date), currentDate)).length === 0 && (
+                    <div className="text-center py-12 bg-white/5 rounded-lg border border-white/10 border-dashed flex flex-col items-center justify-center">
+                      <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-3">
+                        <span className="text-xl">📅</span>
+                      </div>
+                      <p className="text-muted font-medium">No appointments for this date</p>
+                      <p className="text-muted/60 text-xs mt-1">Select another day to view schedule</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : viewMode === "weekly" ? (
+            <div className="min-w-[800px] h-full flex flex-col bg-background/50">
+              {/* Days Header */}
+              <div className="grid grid-cols-8 border-b border-white/10 sticky top-0 bg-background/90 backdrop-blur z-10">
+                <div className="py-4 px-2 text-center border-r border-white/10 flex flex-col justify-center">
+                  <span className="text-xs font-mono text-muted uppercase tracking-wider">Time</span>
+                </div>
                 {weekDays.map((day, i) => (
-                  <div key={i} className="text-center">
-                    <span className="text-[10px] md:text-xs font-mono text-muted uppercase tracking-wider">{format(day, "EEE")}</span>
+                  <div key={i} className="py-4 px-2 text-center border-r border-white/10">
+                    <p className="text-xs font-mono text-muted uppercase tracking-wider">{format(day, "EEE")}</p>
+                    <p className={cn(
+                      "text-lg font-medium mt-1 w-8 h-8 mx-auto flex items-center justify-center rounded-full transition-colors",
+                      isSameDay(day, currentDate) ? "bg-gold text-black shadow-md shadow-gold/20" : "text-foreground"
+                    )}>
+                      {format(day, "d")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Time Slots */}
+              <div className="flex-1">
+                {timeSlots.map((time, i) => (
+                  <div key={i} className="grid grid-cols-8 border-b border-white/10 group">
+                    <div className="py-4 px-2 text-center border-r border-white/10 text-xs font-mono text-muted">
+                      {time}
+                    </div>
+                    
+                    {weekDays.map((day, j) => {
+                      const cellBookings = getBookingsForDateTime(day, time);
+                      
+                      return (
+                        <div key={j} className="border-r border-white/10 relative min-h-[80px] p-1.5 transition-colors group-hover:bg-white/5">
+                          {cellBookings.map((booking) => (
+                            <button
+                              key={booking.id}
+                              onClick={() => setSelectedBooking(booking)}
+                              className={cn(
+                                "w-full text-left p-2.5 rounded-sm mb-1.5 transition-all hover:scale-[1.02] hover:-translate-y-0.5 hover:shadow-md border",
+                                booking.status === "pending" ? "bg-amber-500/10 border-amber-500/20" :
+                                booking.status === "confirmed" ? "bg-green-500/10 border-green-500/20" :
+                                "bg-red-500/10 border-red-500/20"
+                              )}
+                            >
+                              <p className={cn(
+                                "text-xs font-semibold truncate",
+                                booking.status === "pending" ? "text-amber-400" :
+                                booking.status === "confirmed" ? "text-green-400" :
+                                "text-red-400"
+                              )}>
+                                {booking.time} - {booking.name}
+                              </p>
+                              <p className="text-[10px] text-foreground/70 truncate mt-0.5">{booking.service}</p>
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="min-w-[800px] h-full flex flex-col bg-background/50">
+              {/* Monthly Days Header */}
+              <div className="grid grid-cols-7 border-b border-white/10 sticky top-0 bg-background/90 backdrop-blur z-10">
+                {weekDays.map((day, i) => (
+                  <div key={i} className="py-3 px-2 text-center border-r border-white/10">
+                    <p className="text-xs font-mono text-muted uppercase tracking-wider">{format(day, "EEEE")}</p>
                   </div>
                 ))}
               </div>
               
-              {/* Month days grid */}
-              <div className="grid grid-cols-7 gap-y-2 gap-x-1">
+              {/* Monthly Grid */}
+              <div className="flex-1 grid grid-cols-7 grid-rows-5">
                 {monthDays.map((day, i) => {
+                  // Get all bookings for this day regardless of time
+                  const dayBookings = filteredBookings.filter(b => isSameDay(parseISO(b.date), day));
                   const isCurrentMonth = day.getMonth() === currentDate.getMonth();
-                  const isSelected = isSameDay(day, currentDate);
-                  const hasBookings = filteredBookings.some(b => isSameDay(parseISO(b.date), day));
                   
                   return (
-                    <button
-                      key={i}
-                      onClick={() => setCurrentDate(day)}
-                      className="flex flex-col items-center justify-center relative py-1.5"
-                    >
-                      <span className={cn(
-                        "w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-xl text-sm md:text-base font-semibold transition-all",
-                        isSelected ? "bg-gold text-black shadow-md shadow-gold/30 scale-110" : 
-                        !isCurrentMonth ? "text-muted" : "text-foreground hover:bg-white/10",
-                      )}>
-                        {format(day, "d")}
-                      </span>
-                      {hasBookings && !isSelected && (
-                        <span className="absolute bottom-0 w-1.5 h-1.5 rounded-full bg-gold shadow-sm"></span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Selected Day Agenda */}
-            <div className="flex-1 flex flex-col">
-              <div className="flex items-center justify-between mb-4 px-1">
-                <h3 className="font-display text-lg md:text-xl font-bold text-gold">
-                  {isSameDay(currentDate, new Date()) ? "Today's Schedule" : format(currentDate, "MMMM d, yyyy")}
-                </h3>
-                <span className="text-xs font-semibold text-muted bg-white/5 border border-white/10 px-2.5 py-1 rounded-sm">
-                  {filteredBookings.filter(b => isSameDay(parseISO(b.date), currentDate)).length} Appointments
-                </span>
-              </div>
-              
-              <div className="space-y-3 pb-8">
-                {timeSlots.map(time => {
-                  const cellBookings = getBookingsForDateTime(currentDate, time);
-                  if (cellBookings.length === 0) return null;
-                  
-                  return cellBookings.map(booking => (
-                    <button
-                      key={booking.id}
-                      onClick={() => setSelectedBooking(booking)}
-                      className={cn(
-                        "w-full text-left p-4 md:p-5 rounded-lg transition-all shadow-sm flex items-start gap-4 md:gap-5 border",
-                        booking.status === "pending" ? "bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20" :
-                        booking.status === "confirmed" ? "bg-green-500/10 border-green-500/20 hover:bg-green-500/20" :
-                        "bg-red-500/10 border-red-500/20 hover:bg-red-500/20"
-                      )}
-                    >
-                      <div className={cn(
-                        "font-bold text-sm md:text-base min-w-[65px] pt-1",
-                        booking.status === "pending" ? "text-amber-400" :
-                        booking.status === "confirmed" ? "text-green-400" :
-                        "text-red-400"
-                      )}>
-                        {booking.time}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex flex-wrap justify-between items-start gap-2 mb-1">
-                          <p className="font-bold text-base md:text-lg text-foreground">
-                            {booking.name}
-                          </p>
-                          <span className={cn(
-                            "text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-sm shrink-0 border",
-                            booking.status === "pending" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
-                            booking.status === "confirmed" ? "bg-green-500/10 text-green-400 border-green-500/20" :
-                            "bg-red-500/10 text-red-400 border-red-500/20"
-                          )}>
-                            {booking.status}
+                    <div key={i} className={cn(
+                      "border-r border-b border-white/10 p-2 min-h-[120px] transition-colors hover:bg-white/5",
+                      !isCurrentMonth && "bg-background opacity-50"
+                    )}>
+                      <div className="flex justify-between items-start mb-2">
+                        <span className={cn(
+                          "w-7 h-7 flex items-center justify-center rounded-full text-sm font-medium",
+                          isSameDay(day, currentDate) ? "bg-gold text-black shadow-md shadow-gold/20" : 
+                          "text-foreground"
+                        )}>
+                          {format(day, "d")}
+                        </span>
+                        {dayBookings.length > 0 && (
+                          <span className="text-[10px] font-bold text-black bg-gold px-1.5 py-0.5 rounded-sm">
+                            {dayBookings.length}
                           </span>
-                        </div>
-                        <p className="text-sm font-medium mb-2 text-foreground/80">
-                          {booking.service} {booking.barber ? `with ${booking.barber}` : ""}
-                        </p>
-                        {booking.phone && (
-                          <p className="text-xs text-muted flex items-center gap-1.5 bg-white/5 w-fit px-2 py-1 rounded-sm border border-white/5">
-                            <span className="opacity-70 text-[10px]">📞</span> {booking.phone}
-                          </p>
                         )}
                       </div>
-                    </button>
-                  ));
-                })}
-                
-                {filteredBookings.filter(b => isSameDay(parseISO(b.date), currentDate)).length === 0 && (
-                  <div className="text-center py-12 bg-white/5 rounded-lg border border-white/10 border-dashed flex flex-col items-center justify-center">
-                    <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-3">
-                      <span className="text-xl">📅</span>
-                    </div>
-                    <p className="text-muted font-medium">No appointments for this date</p>
-                    <p className="text-muted/60 text-xs mt-1">Select another day to view schedule</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : viewMode === "weekly" ? (
-          <div className="min-w-[800px] h-full flex flex-col bg-background/50">
-            {/* Days Header */}
-            <div className="grid grid-cols-8 border-b border-white/10 sticky top-0 bg-background/90 backdrop-blur z-10">
-              <div className="py-4 px-2 text-center border-r border-white/10 flex flex-col justify-center">
-                <span className="text-xs font-mono text-muted uppercase tracking-wider">Time</span>
-              </div>
-              {weekDays.map((day, i) => (
-                <div key={i} className="py-4 px-2 text-center border-r border-white/10">
-                  <p className="text-xs font-mono text-muted uppercase tracking-wider">{format(day, "EEE")}</p>
-                  <p className={cn(
-                    "text-lg font-medium mt-1 w-8 h-8 mx-auto flex items-center justify-center rounded-full transition-colors",
-                    isSameDay(day, currentDate) ? "bg-gold text-black shadow-md shadow-gold/20" : "text-foreground"
-                  )}>
-                    {format(day, "d")}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {/* Time Slots */}
-            <div className="flex-1">
-              {timeSlots.map((time, i) => (
-                <div key={i} className="grid grid-cols-8 border-b border-white/10 group">
-                  <div className="py-4 px-2 text-center border-r border-white/10 text-xs font-mono text-muted">
-                    {time}
-                  </div>
-                  
-                  {weekDays.map((day, j) => {
-                    const cellBookings = getBookingsForDateTime(day, time);
-                    
-                    return (
-                      <div key={j} className="border-r border-white/10 relative min-h-[80px] p-1.5 transition-colors group-hover:bg-white/5">
-                        {cellBookings.map((booking) => (
+                      
+                      <div className="space-y-1 mt-1 overflow-y-auto max-h-[80px] custom-scrollbar">
+                        {dayBookings.map(booking => (
                           <button
                             key={booking.id}
                             onClick={() => setSelectedBooking(booking)}
                             className={cn(
-                              "w-full text-left p-2.5 rounded-sm mb-1.5 transition-all hover:scale-[1.02] hover:-translate-y-0.5 hover:shadow-md border",
-                              booking.status === "pending" ? "bg-amber-500/10 border-amber-500/20" :
-                              booking.status === "confirmed" ? "bg-green-500/10 border-green-500/20" :
-                              "bg-red-500/10 border-red-500/20"
+                              "w-full text-left px-2 py-1 rounded-sm text-[10px] font-medium truncate transition-all hover:scale-[1.02] border",
+                              booking.status === "pending" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
+                              booking.status === "confirmed" ? "bg-green-500/10 text-green-400 border-green-500/20" :
+                              "bg-red-500/10 text-red-400 border-red-500/20"
                             )}
                           >
-                            <p className={cn(
-                              "text-xs font-semibold truncate",
-                              booking.status === "pending" ? "text-amber-400" :
-                              booking.status === "confirmed" ? "text-green-400" :
-                              "text-red-400"
-                            )}>
-                              {booking.time} - {booking.name}
-                            </p>
-                            <p className="text-[10px] text-foreground/70 truncate mt-0.5">{booking.service}</p>
+                            {booking.time} {booking.name}
                           </button>
                         ))}
                       </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="min-w-[800px] h-full flex flex-col bg-background/50">
-            {/* Monthly Days Header */}
-            <div className="grid grid-cols-7 border-b border-white/10 sticky top-0 bg-background/90 backdrop-blur z-10">
-              {weekDays.map((day, i) => (
-                <div key={i} className="py-3 px-2 text-center border-r border-white/10">
-                  <p className="text-xs font-mono text-muted uppercase tracking-wider">{format(day, "EEEE")}</p>
-                </div>
-              ))}
-            </div>
-            
-            {/* Monthly Grid */}
-            <div className="flex-1 grid grid-cols-7 grid-rows-5">
-              {monthDays.map((day, i) => {
-                // Get all bookings for this day regardless of time
-                const dayBookings = filteredBookings.filter(b => isSameDay(parseISO(b.date), day));
-                const isCurrentMonth = day.getMonth() === currentDate.getMonth();
-                
-                return (
-                  <div key={i} className={cn(
-                    "border-r border-b border-white/10 p-2 min-h-[120px] transition-colors hover:bg-white/5",
-                    !isCurrentMonth && "bg-background opacity-50"
-                  )}>
-                    <div className="flex justify-between items-start mb-2">
-                      <span className={cn(
-                        "w-7 h-7 flex items-center justify-center rounded-full text-sm font-medium",
-                        isSameDay(day, currentDate) ? "bg-gold text-black shadow-md shadow-gold/20" : 
-                        "text-foreground"
-                      )}>
-                        {format(day, "d")}
-                      </span>
-                      {dayBookings.length > 0 && (
-                        <span className="text-[10px] font-bold text-black bg-gold px-1.5 py-0.5 rounded-sm">
-                          {dayBookings.length}
-                        </span>
-                      )}
                     </div>
-                    
-                    <div className="space-y-1 mt-1 overflow-y-auto max-h-[80px] custom-scrollbar">
-                      {dayBookings.map(booking => (
-                        <button
-                          key={booking.id}
-                          onClick={() => setSelectedBooking(booking)}
-                          className={cn(
-                            "w-full text-left px-2 py-1 rounded-sm text-[10px] font-medium truncate transition-all hover:scale-[1.02] border",
-                            booking.status === "pending" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
-                            booking.status === "confirmed" ? "bg-green-500/10 text-green-400 border-green-500/20" :
-                            "bg-red-500/10 text-red-400 border-red-500/20"
-                          )}
-                        >
-                          {booking.time} {booking.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <AnimatePresence>
@@ -443,6 +445,6 @@ export default function Calendar({ initialBookings }: CalendarProps) {
           />
         )}
       </AnimatePresence>
-    </div>
+    </>
   );
 }
