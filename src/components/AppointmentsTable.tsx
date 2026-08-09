@@ -9,9 +9,9 @@ export function AppointmentsTable({ bookings }: { bookings: Booking[] }) {
   const [search, setSearch] = useState("");
 
   const filteredBookings = bookings.filter(b => 
-    b.name.toLowerCase().includes(search.toLowerCase()) || 
-    b.phone.toLowerCase().includes(search.toLowerCase()) ||
-    b.service.toLowerCase().includes(search.toLowerCase())
+    (b.name || "").toLowerCase().includes(search.toLowerCase()) || 
+    (b.phone || "").toLowerCase().includes(search.toLowerCase()) ||
+    (b.service || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (

@@ -10,8 +10,18 @@ export async function submitBooking(data: Omit<Booking, "id" | "status">) {
     status: "pending",
   };
 
-  await saveBooking(newBooking);
-  revalidatePath("/admin/appointments");
+  try {
+    await saveBooking(newBooking);
+  } catch (error) {
+    console.error("Failed to save booking:", error);
+  }
+  
+  try {
+    revalidatePath("/admin/appointments");
+  } catch (error) {
+    console.error("Failed to revalidate path:", error);
+  }
+  
   return newBooking;
 }
 

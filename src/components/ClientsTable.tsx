@@ -15,9 +15,9 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
   const [search, setSearch] = useState("");
 
   const filteredClients = clients.filter(c => 
-    c.name.toLowerCase().includes(search.toLowerCase()) || 
-    c.email.toLowerCase().includes(search.toLowerCase()) ||
-    c.phone.toLowerCase().includes(search.toLowerCase())
+    (c.name || "").toLowerCase().includes(search.toLowerCase()) || 
+    (c.email || "").toLowerCase().includes(search.toLowerCase()) ||
+    (c.phone || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (
