@@ -12,6 +12,23 @@ export type ClientData = {
   lastVisit: string;
 };
 
+function formatDate(dateStr: string) {
+  if (!dateStr) return "N/A";
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return dateStr;
+  
+  const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+  const month = date.toLocaleDateString('en-US', { month: 'long' });
+  const day = date.getDate();
+  const year = date.getFullYear();
+  
+  const s = ["th", "st", "nd", "rd"];
+  const v = day % 100;
+  const ordinal = s[(v - 20) % 10] || s[v] || s[0];
+  
+  return `${month} ${day}${ordinal} ${year}`;
+}
+
 export function ClientsTable({ clients }: { clients: ClientData[] }) {
   const [search, setSearch] = useState("");
   const [selectedClient, setSelectedClient] = useState<ClientData | null>(null);
@@ -102,7 +119,7 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
               </div>
               <div className="flex items-center gap-3 text-muted">
                 <Clock className="w-5 h-5 text-gold/70 shrink-0" />
-                <span className="text-sm">Last Visit: <strong className="text-white">{selectedClient.lastVisit}</strong></span>
+                <span className="text-sm">Last Visit: <strong className="text-white">{formatDate(selectedClient.lastVisit)}</strong></span>
               </div>
             </div>
 
