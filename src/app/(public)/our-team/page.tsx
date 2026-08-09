@@ -1,5 +1,6 @@
 import { FadeIn, StaggerContainer } from '@/components/Animations';
 import { TeamCard } from '@/components/TeamCard';
+import Link from 'next/link';
 
 const teamMembers = [
   {
@@ -70,6 +71,12 @@ export default function OurTeamPage() {
           </FadeIn>
         ))}
       </StaggerContainer>
+
+      <FadeIn className="mt-20 text-center">
+        <Link href="/book" className="px-10 py-4 bg-gold text-background font-medium hover:bg-gold/90 transition-colors text-lg tracking-wide inline-block rounded-md">
+          Book Your Appointment
+        </Link>
+      </FadeIn>
     </div>
   );
 }
