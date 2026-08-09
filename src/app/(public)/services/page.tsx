@@ -5,27 +5,27 @@ const services = [
   {
     category: "Men's Haircut",
     items: [
-      { name: "Classic Cut", price: "Rp 85.000", duration: "~30 min" },
-      { name: "Fade / Skin Fade", price: "Rp 95.000", duration: "~45 min" },
-      { name: "Textured / Modern Cut", price: "Rp 110.000", duration: "~45 min" },
-      { name: "Kids Cut", price: "Rp 65.000", duration: "~30 min" },
+      { name: "Classic Cut", price: "Rp 85.000", duration: "~60 min" },
+      { name: "Fade / Skin Fade", price: "Rp 95.000", duration: "~60 min" },
+      { name: "Textured / Modern Cut", price: "Rp 110.000", duration: "~60 min" },
+      { name: "Kids Cut", price: "Rp 65.000", duration: "~60 min" },
     ]
   },
   {
     category: "Beard & Shave",
     items: [
-      { name: "Beard Trim", price: "Rp 55.000", duration: "~20 min" },
-      { name: "Full Shave (Hot Towel)", price: "Rp 75.000", duration: "~30 min" },
-      { name: "Beard Design", price: "Rp 85.000", duration: "~30 min" },
+      { name: "Beard Trim", price: "Rp 55.000", duration: "~60 min" },
+      { name: "Full Shave (Hot Towel)", price: "Rp 75.000", duration: "~60 min" },
+      { name: "Beard Design", price: "Rp 85.000", duration: "~60 min" },
     ]
   },
   {
     category: "Hair Treatment",
     items: [
-      { name: "Deep Conditioning", price: "Rp 120.000", duration: "~30 min" },
-      { name: "Scalp Treatment", price: "Rp 150.000", duration: "~45 min" },
+      { name: "Deep Conditioning", price: "Rp 120.000", duration: "~60 min" },
+      { name: "Scalp Treatment", price: "Rp 150.000", duration: "~60 min" },
       { name: "Hair Coloring (Basic)", price: "Rp 200.000", duration: "~60 min" },
-      { name: "Highlights", price: "Rp 350.000", duration: "~90 min" },
+      { name: "Highlights", price: "Rp 350.000", duration: "~60 min" },
     ]
   }
 ];
@@ -63,7 +63,7 @@ export default function ServicesPage() {
       </StaggerContainer>
 
       <FadeIn className="mt-20 text-center">
-        <Link href="/book" className="px-10 py-5 bg-gold text-background font-medium hover:bg-gold/90 transition-colors text-lg tracking-wide inline-block">
+        <Link href="/book" className="px-10 py-4 bg-gold text-background font-medium hover:bg-gold/90 transition-colors text-lg tracking-wide inline-block rounded-md">
           Book Your Appointment
         </Link>
       </FadeIn>

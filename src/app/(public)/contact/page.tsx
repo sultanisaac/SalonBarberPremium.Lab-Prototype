@@ -1,5 +1,6 @@
 import { FadeIn, StaggerContainer } from '@/components/Animations';
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
+import Link from 'next/link';
 
 export default function ContactPage() {
   return (
@@ -56,6 +57,12 @@ export default function ContactPage() {
           ></iframe>
         </FadeIn>
       </div>
+
+      <FadeIn className="mt-20 text-center">
+        <Link href="/book" className="px-10 py-4 bg-gold text-background font-medium hover:bg-gold/90 transition-colors text-lg tracking-wide inline-block rounded-md">
+          Book Your Appointment
+        </Link>
+      </FadeIn>
     </div>
   );
 }

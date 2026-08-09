@@ -1,5 +1,6 @@
 import { FadeIn, StaggerContainer } from '@/components/Animations';
 import { BeforeAfterSlider } from '@/components/BeforeAfterSlider';
+import Link from 'next/link';
 
 const galleryItems = [
   { 
@@ -52,6 +53,12 @@ export default function GalleryPage() {
           </FadeIn>
         ))}
       </StaggerContainer>
+
+      <FadeIn className="mt-20 text-center">
+        <Link href="/book" className="px-10 py-4 bg-gold text-background font-medium hover:bg-gold/90 transition-colors text-lg tracking-wide inline-block rounded-md">
+          Book Your Appointment
+        </Link>
+      </FadeIn>
     </div>
   );
 }
