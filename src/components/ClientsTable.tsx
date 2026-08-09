@@ -35,7 +35,7 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {filteredClients.length === 0 ? (
           <div className="col-span-full p-12 text-center text-muted glass-card">
             No clients found.
@@ -45,16 +45,16 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
             <FadeIn key={client.email} delay={idx * 0.05} className="h-full">
               <div 
                 onClick={() => setSelectedClient(client)}
-                className="glass-card p-6 h-full flex flex-col justify-between cursor-pointer hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:border-gold/30 transition-all group"
+                className="glass-card p-4 md:p-6 h-full flex flex-col justify-between cursor-pointer hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:border-gold/30 transition-all group"
               >
                 <div>
-                  <h3 className="text-xl font-display text-gold group-hover:text-gold-light transition-colors mb-1">{client.name}</h3>
-                  <div className="text-sm text-muted font-mono">{client.email}</div>
+                  <h3 className="text-lg md:text-xl font-display text-gold group-hover:text-gold-light transition-colors mb-1 truncate">{client.name}</h3>
+                  <div className="text-xs md:text-sm text-muted font-mono truncate">{client.email}</div>
                 </div>
                 
-                <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
-                  <div className="text-xs text-muted uppercase tracking-wider font-mono">Bookings</div>
-                  <div className="bg-white/5 text-gold font-bold px-3 py-1 rounded-full text-sm">
+                <div className="mt-4 md:mt-6 pt-3 md:pt-4 border-t border-white/10 flex items-center justify-between">
+                  <div className="text-[10px] md:text-xs text-muted uppercase tracking-wider font-mono">Bookings</div>
+                  <div className="bg-white/5 text-gold font-bold px-2 py-0.5 md:px-3 md:py-1 rounded-full text-xs md:text-sm">
                     {client.totalBookings}
                   </div>
                 </div>
