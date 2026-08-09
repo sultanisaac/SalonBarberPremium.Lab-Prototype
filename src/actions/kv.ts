@@ -116,7 +116,9 @@ export async function getBookings(): Promise<Booking[]> {
           booking[data[i]] = data[i+1];
         }
       }
-      bookings.push(booking as Booking);
+      if (booking.id && booking.date && booking.name) {
+        bookings.push(booking as Booking);
+      }
     }
   }
 
