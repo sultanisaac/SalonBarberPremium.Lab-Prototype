@@ -47,29 +47,36 @@ async function kvRequest(method: string, params: any[]) {
     return null;
   }
 
-  const res = await fetch(KV_REST_API_URL, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${KV_REST_API_TOKEN}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify([
-      method,
-      ...params
-    ]),
-    next: { revalidate: 0 }
-  });
+  try {
+    const res = await fetch(KV_REST_API_URL, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${KV_REST_API_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([
+        method,
+        ...params
+      ]),
+      next: { revalidate: 0 }
+    });
 
-  if (!res.ok) {
-    throw new Error(`KV Request Failed: ${res.statusText}`);
+    if (!res.ok) {
+      console.warn(`KV Request Failed: ${res.statusText}`);
+      return null;
+    }
+
+    const json = await res.json();
+    if (json.error) {
+      console.warn(`KV Error: ${json.error}`);
+      return null;
+    }
+
+    return json.result;
+  } catch (error) {
+    console.warn(`KV Network/Fetch Error:`, error);
+    return null;
   }
-
-  const json = await res.json();
-  if (json.error) {
-    throw new Error(`KV Error: ${json.error}`);
-  }
-
-  return json.result;
 }
 
 export async function saveBooking(booking: Booking): Promise<void> {
