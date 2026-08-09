@@ -157,7 +157,8 @@ export function BookingForm() {
         <div className="w-16 h-16 bg-gold text-background rounded-full flex items-center justify-center mx-auto mb-6 text-3xl">✓</div>
         <h3 className="text-3xl font-display text-gold mb-4">Request Received</h3>
         <p className="text-muted mb-8 max-w-md mx-auto">
-          Your appointment request has been submitted. We will review it and send a confirmation email shortly.
+          Your appointment request has been submitted. We will review it and send a confirmation email shortly.<br /><br />
+          <span className="text-sm opacity-80">Please also check your inbox or spam folder.</span>
         </p>
         <button onClick={() => setIsSuccess(false)} className="text-foreground hover:text-gold transition-colors underline">
           Book another appointment
