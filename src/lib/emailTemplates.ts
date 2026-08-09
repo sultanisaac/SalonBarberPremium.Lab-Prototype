@@ -133,12 +133,7 @@ export const templates = {
             </div>
             <!-- Actions -->
             <div class="actions-container">
-                <p class="action-text">Please confirm or decline this appointment:</p>
-                <div class="btn-group">
-                    <a href="${baseUrl}/api/booking/action?id=${b.id}&action=confirm" class="btn btn-confirm">✓ Confirm Appointment</a>
-                    <a href="${baseUrl}/api/booking/action?id=${b.id}&action=decline" class="btn btn-decline">✕ Decline Appointment</a>
-                </div>
-                <p style="font-size: 13px; color: #796F76; margin-bottom: 15px;">Or manage this request directly in your dashboard:</p>
+                <p style="font-size: 15px; color: #DDDDDD; margin-bottom: 20px;">Manage this request directly in your dashboard:</p>
                 <a href="${baseUrl}/admin" class="btn btn-primary">Access Admin Dashboard</a>
             </div>
         </div>
