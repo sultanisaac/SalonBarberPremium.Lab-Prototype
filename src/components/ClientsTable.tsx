@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Mail, Phone, Calendar, Clock, X } from "lucide-react";
+import { FadeIn } from "@/components/Animations";
 
 export type ClientData = {
   name: string;
@@ -13,6 +14,7 @@ export type ClientData = {
 
 export function ClientsTable({ clients }: { clients: ClientData[] }) {
   const [search, setSearch] = useState("");
+  const [selectedClient, setSelectedClient] = useState<ClientData | null>(null);
 
   const filteredClients = clients.filter(c => 
     (c.name || "").toLowerCase().includes(search.toLowerCase()) || 
@@ -22,8 +24,8 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-2 glass-card px-3 py-2 w-full md:w-80 transition-all focus-within:ring-1 focus-within:ring-gold/50">
-        <Search className="w-4 h-4 text-muted shrink-0" />
+      <div className="mb-8 flex items-center gap-2 glass-card px-4 py-3 w-full md:w-96 transition-all focus-within:ring-1 focus-within:ring-gold/50 shadow-lg">
+        <Search className="w-5 h-5 text-gold shrink-0" />
         <input 
           type="text" 
           placeholder="Search by name, email, or phone..." 
@@ -32,43 +34,89 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
           className="text-sm outline-none bg-transparent w-full placeholder:text-muted/70 text-foreground"
         />
       </div>
-      <div className="glass-card overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-white/10 text-xs font-mono text-muted uppercase tracking-wider">
-              <th className="p-4 font-normal">Name</th>
-              <th className="p-4 font-normal">Contact</th>
-              <th className="p-4 font-normal text-center">Total Bookings</th>
-              <th className="p-4 font-normal text-right">Last Visit</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
-            {filteredClients.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="p-8 text-center text-muted">No clients found.</td>
-              </tr>
-            ) : filteredClients.map(client => (
-              <tr key={client.email} className="hover:bg-white/5 transition-colors group">
-                <td className="p-4">
-                  <div className="font-medium text-foreground">{client.name}</div>
-                </td>
-                <td className="p-4">
-                  <div className="text-sm text-foreground/80">{client.phone}</div>
-                  <div className="text-xs text-muted">{client.email}</div>
-                </td>
-                <td className="p-4 text-center">
-                  <span className="inline-block bg-white/5 px-3 py-1 rounded-full text-sm font-mono text-gold">
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {filteredClients.length === 0 ? (
+          <div className="col-span-full p-12 text-center text-muted glass-card">
+            No clients found.
+          </div>
+        ) : (
+          filteredClients.map((client, idx) => (
+            <FadeIn key={client.email} delay={idx * 0.05} className="h-full">
+              <div 
+                onClick={() => setSelectedClient(client)}
+                className="glass-card p-6 h-full flex flex-col justify-between cursor-pointer hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:border-gold/30 transition-all group"
+              >
+                <div>
+                  <h3 className="text-xl font-display text-gold group-hover:text-gold-light transition-colors mb-1">{client.name}</h3>
+                  <div className="text-sm text-muted font-mono">{client.email}</div>
+                </div>
+                
+                <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+                  <div className="text-xs text-muted uppercase tracking-wider font-mono">Bookings</div>
+                  <div className="bg-white/5 text-gold font-bold px-3 py-1 rounded-full text-sm">
                     {client.totalBookings}
-                  </span>
-                </td>
-                <td className="p-4 text-right text-muted text-sm">
-                  {client.lastVisit}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </div>
+                </div>
+              </div>
+            </FadeIn>
+          ))
+        )}
       </div>
+
+      {/* Modal Style Overlay */}
+      {selectedClient && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div 
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+            onClick={() => setSelectedClient(null)} 
+          />
+          <FadeIn className="glass-card relative z-10 w-full max-w-md p-8 border border-gold/20 shadow-2xl">
+            <button 
+              onClick={() => setSelectedClient(null)}
+              className="absolute top-4 right-4 p-2 text-muted hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-all"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            
+            <div className="w-16 h-16 bg-gradient-to-br from-gold/20 to-gold/5 border border-gold/30 rounded-full flex items-center justify-center mb-6">
+              <span className="text-2xl font-display text-gold uppercase">
+                {selectedClient.name.charAt(0)}
+              </span>
+            </div>
+            
+            <h2 className="text-2xl font-display text-white mb-6">{selectedClient.name}</h2>
+            
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 text-muted">
+                <Mail className="w-5 h-5 text-gold/70 shrink-0" />
+                <span className="text-sm">{selectedClient.email}</span>
+              </div>
+              <div className="flex items-center gap-3 text-muted">
+                <Phone className="w-5 h-5 text-gold/70 shrink-0" />
+                <span className="text-sm">{selectedClient.phone}</span>
+              </div>
+              <div className="flex items-center gap-3 text-muted">
+                <Calendar className="w-5 h-5 text-gold/70 shrink-0" />
+                <span className="text-sm">Total Bookings: <strong className="text-gold">{selectedClient.totalBookings}</strong></span>
+              </div>
+              <div className="flex items-center gap-3 text-muted">
+                <Clock className="w-5 h-5 text-gold/70 shrink-0" />
+                <span className="text-sm">Last Visit: <strong className="text-white">{selectedClient.lastVisit}</strong></span>
+              </div>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-white/10">
+              <button 
+                onClick={() => setSelectedClient(null)}
+                className="w-full py-3 bg-white/5 hover:bg-white/10 text-white rounded-md transition-colors text-sm font-medium tracking-wide uppercase"
+              >
+                Close Profile
+              </button>
+            </div>
+          </FadeIn>
+        </div>
+      )}
     </>
   );
 }
