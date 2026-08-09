@@ -32,10 +32,10 @@ export function AppointmentsTable({ bookings }: { bookings: Booking[] }) {
             <tr className="border-b border-white/10 text-xs font-mono text-muted uppercase tracking-wider">
               <th className="p-4 font-normal">Date & Time</th>
               <th className="p-4 font-normal">Client</th>
-              <th className="p-4 font-normal">Service</th>
-              <th className="p-4 font-normal">Barber</th>
+              <th className="p-4 font-normal hidden md:table-cell">Service</th>
+              <th className="p-4 font-normal hidden lg:table-cell">Barber</th>
               <th className="p-4 font-normal">Status</th>
-              <th className="p-4 font-normal text-right">Action</th>
+              <th className="p-4 font-normal text-right hidden sm:table-cell">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -57,8 +57,10 @@ export function AppointmentsTable({ bookings }: { bookings: Booking[] }) {
                   <div className="text-foreground">{booking.name}</div>
                   <div className="text-sm text-muted">{booking.phone}</div>
                 </td>
-                <td className="p-4 text-foreground/80">{booking.service}</td>
-                <td className="p-4 text-foreground/80">{booking.barber || "Any"}</td>
+                <td className="p-4 text-foreground/80 hidden md:table-cell">
+                  <span className="line-clamp-1">{booking.service}</span>
+                </td>
+                <td className="p-4 text-foreground/80 hidden lg:table-cell">{booking.barber || "Any"}</td>
                 <td className="p-4">
                   <span className={`inline-block px-2 py-1 text-xs font-medium uppercase tracking-wider rounded-sm ${
                     booking.status === 'confirmed' ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
@@ -68,10 +70,13 @@ export function AppointmentsTable({ bookings }: { bookings: Booking[] }) {
                     {booking.status}
                   </span>
                 </td>
-                <td className="p-4 text-right">
+                <td className="p-4 text-right hidden sm:table-cell">
                   <button 
-                    onClick={() => setSelectedBooking(booking)}
-                    className="p-2 text-muted hover:text-gold transition-colors"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedBooking(booking);
+                    }}
+                    className="p-2 text-muted hover:text-gold transition-colors inline-flex items-center justify-center"
                   >
                     <MoreHorizontal className="w-5 h-5" />
                   </button>
