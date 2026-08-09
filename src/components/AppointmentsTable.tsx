@@ -44,7 +44,11 @@ export function AppointmentsTable({ bookings }: { bookings: Booking[] }) {
                 <td colSpan={6} className="p-8 text-center text-muted">No appointments found.</td>
               </tr>
             ) : filteredBookings.map(booking => (
-              <tr key={booking.id} className="hover:bg-white/5 transition-colors group">
+              <tr 
+                key={booking.id} 
+                onClick={() => setSelectedBooking(booking)}
+                className="hover:bg-white/5 transition-colors group cursor-pointer"
+              >
                 <td className="p-4">
                   <div className="font-medium text-foreground">{booking.date}</div>
                   <div className="text-sm text-muted">{booking.time}</div>
