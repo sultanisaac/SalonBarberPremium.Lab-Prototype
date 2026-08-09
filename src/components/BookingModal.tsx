@@ -98,14 +98,14 @@ export function BookingModal({ booking, onClose }: { booking: Booking | null; on
               <p className="text-foreground">{booking.name}</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3">
               <div>
                 <p className="text-xs font-mono text-muted uppercase mb-1">Phone</p>
                 <p className="text-foreground">{booking.phone}</p>
               </div>
               <div>
                 <p className="text-xs font-mono text-muted uppercase mb-1">Email</p>
-                <p className="text-foreground">{booking.email}</p>
+                <p className="text-foreground break-all">{booking.email}</p>
               </div>
             </div>
 
