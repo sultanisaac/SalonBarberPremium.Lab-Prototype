@@ -53,10 +53,10 @@ async function kvRequest(method: string, params: any[]) {
       'Authorization': `Bearer ${KV_REST_API_TOKEN}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      method: method,
-      params: params
-    }),
+    body: JSON.stringify([
+      method,
+      ...params
+    ]),
     next: { revalidate: 0 }
   });
 
