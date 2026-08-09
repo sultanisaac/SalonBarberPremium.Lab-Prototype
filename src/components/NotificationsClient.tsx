@@ -32,7 +32,7 @@ export default function NotificationsClient({ bookings }: { bookings: Booking[] 
   const filteredBookings = useMemo(() => {
     return sortedBookings.filter(b => {
       if (filterStatus !== "all" && b.status !== filterStatus) return false;
-      if (searchTerm && !b.name.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+      if (searchTerm && !(b.name || "").toLowerCase().includes(searchTerm.toLowerCase())) return false;
       return true;
     });
   }, [sortedBookings, filterStatus, searchTerm]);
