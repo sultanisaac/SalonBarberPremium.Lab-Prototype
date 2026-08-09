@@ -145,7 +145,7 @@ export default function NotificationsClient({ bookings }: { bookings: Booking[] 
               key={booking.id}
               onClick={() => setSelectedBooking(booking)}
               className={cn(
-                "flex flex-col sm:flex-row gap-3 p-3 md:p-4 rounded-lg border transition-all cursor-pointer group glass-card items-start sm:items-center",
+                "flex flex-row gap-3 p-3 md:p-4 rounded-lg border transition-all cursor-pointer group glass-card items-center",
                 isSelected ? 'border-gold shadow-md bg-gold/5 ring-1 ring-gold/20' : 'hover:border-gold/30 hover:bg-white/5'
               )}
             >
