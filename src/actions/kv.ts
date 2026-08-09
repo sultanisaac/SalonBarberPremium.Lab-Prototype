@@ -82,7 +82,14 @@ export async function saveBooking(booking: Booking): Promise<void> {
   await kvRequest('SADD', ['bookings:ids', booking.id]);
   
   // Save booking data as a hash
-  await kvRequest('HSET', [`booking:${booking.id}`, booking]);
+  const hashParams: string[] = [`booking:${booking.id}`];
+  for (const [key, value] of Object.entries(booking)) {
+    if (value !== undefined) {
+      hashParams.push(key);
+      hashParams.push(typeof value === 'object' ? JSON.stringify(value) : String(value));
+    }
+  }
+  await kvRequest('HSET', hashParams);
 }
 
 export async function getBookings(): Promise<Booking[]> {
