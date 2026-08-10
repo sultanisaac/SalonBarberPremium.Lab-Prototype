@@ -1,6 +1,5 @@
 "use client";
-import { ReactCompareSlider, ReactCompareSliderImage } from 'react-compare-slider';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { MoveHorizontal } from 'lucide-react';
 
 export function BeforeAfterSlider({ 
@@ -14,40 +13,54 @@ export function BeforeAfterSlider({
   beforeImage?: string,
   afterImage?: string
 }) {
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  if (!isMounted) {
-    return (
-      <div className="glass-card p-2 rounded-2xl overflow-hidden relative aspect-[4/5] bg-background/50">
-      </div>
-    );
-  }
+  const [position, setPosition] = useState(50);
 
   return (
-    <div className="glass-card p-2 rounded-2xl overflow-hidden relative group">
-      <ReactCompareSlider
-        className="rounded-xl overflow-hidden aspect-[4/5]"
-        itemOne={<ReactCompareSliderImage src={beforeImage} alt="Before" className="grayscale opacity-70 object-cover w-full h-full" />}
-        itemTwo={<ReactCompareSliderImage src={afterImage} alt="After" className="object-cover w-full h-full" />}
-        handle={
-          <div className="h-full flex items-center justify-center relative pointer-events-none">
-            <div className="w-[2px] h-full bg-white/70 absolute inset-y-0 left-1/2 -translate-x-1/2" />
-            <div className="relative px-3 py-1.5 bg-background/90 backdrop-blur text-gold text-[10px] md:text-xs font-mono uppercase tracking-widest rounded-full shadow-[0_0_20px_rgba(0,0,0,0.5)] border border-white/10 flex items-center gap-1">
-              <MoveHorizontal className="w-3 h-3 md:w-4 md:h-4" />
-              <span>Drag</span>
-            </div>
+    <div className="glass-card p-2 rounded-2xl overflow-hidden relative group aspect-[4/5] select-none bg-background/50">
+      <div className="relative w-full h-full rounded-xl overflow-hidden">
+        {/* Background Image (After) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={afterImage} alt="After" 
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none" 
+          style={{ clipPath: `inset(0 0 0 ${position}%)` }}
+        />
+        
+        {/* Foreground Image (Before) with Clip Path */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={beforeImage} alt="Before" 
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none grayscale opacity-70"
+          style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }} 
+        />
+
+        {/* Handle */}
+        <div 
+          className="absolute inset-y-0 w-[2px] bg-white/70 pointer-events-none z-10"
+          style={{ left: `${position}%`, transform: 'translateX(-50%)' }}
+        >
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1.5 bg-background/90 backdrop-blur text-gold text-[10px] md:text-xs font-mono uppercase tracking-widest rounded-full shadow-[0_0_20px_rgba(0,0,0,0.5)] border border-white/10 flex items-center gap-1">
+            <MoveHorizontal className="w-3 h-3 md:w-4 md:h-4" />
+            <span>Drag</span>
           </div>
-        }
-      />
-      <div className="absolute top-6 left-6 px-3 py-1 bg-background/80 backdrop-blur text-xs font-mono text-muted uppercase rounded-sm z-10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-        {beforeLabel}
-      </div>
-      <div className="absolute top-6 right-6 px-3 py-1 bg-gold text-background text-xs font-mono uppercase rounded-sm z-10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-        {afterLabel}
+        </div>
+
+        {/* Invisible Native Range Input */}
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={position}
+          onChange={(e) => setPosition(Number(e.target.value))}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-20 m-0"
+          style={{ WebkitAppearance: 'slider-horizontal' }}
+        />
+
+        {/* Labels */}
+        <div className="absolute top-6 left-6 px-3 py-1 bg-background/80 backdrop-blur text-xs font-mono text-muted uppercase rounded-sm z-30 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+          {beforeLabel}
+        </div>
+        <div className="absolute top-6 right-6 px-3 py-1 bg-gold text-background text-xs font-mono uppercase rounded-sm z-30 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+          {afterLabel}
+        </div>
       </div>
     </div>
   );
