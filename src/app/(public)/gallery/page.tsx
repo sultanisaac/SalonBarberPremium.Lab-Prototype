@@ -45,7 +45,7 @@ export default function GalleryPage() {
         </p>
       </FadeIn>
 
-      <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
         {galleryItems.map((item, idx) => (
           <FadeIn key={idx} className="flex flex-col gap-4">
             <BeforeAfterSlider beforeImage={item.before} afterImage={item.after} />

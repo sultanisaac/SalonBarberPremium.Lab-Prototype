@@ -90,7 +90,7 @@ export default function StoreClient({ initialProducts }: StoreClientProps) {
             <p className="text-muted">No products in this category yet.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4 md:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
             {filteredProducts.map((product) => {
               const outOfStock = product.stock !== undefined && product.stock <= 0;
               const displayBadge = outOfStock ? 'OUT OF STOCK' : product.badge;
