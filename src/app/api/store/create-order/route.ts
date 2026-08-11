@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const orderId = crypto.randomUUID();
     const now = new Date().toISOString();
 
-    const orderRecord = {
+    const orderRecord: any = {
       id: orderId,
       order_number: orderNumber,
       status: 'pending',
