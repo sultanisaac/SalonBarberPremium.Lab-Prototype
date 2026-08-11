@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { fetchAllBookings } from "@/actions/booking";
 import { ClientsTable } from "@/components/ClientsTable";
 

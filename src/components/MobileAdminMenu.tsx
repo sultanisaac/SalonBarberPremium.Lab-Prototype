@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, CalendarDays, Users, LogOut, Globe, Calendar as CalendarIcon, Bell } from "lucide-react";
+import { Menu, X, CalendarDays, Users, LogOut, Globe, Calendar as CalendarIcon, Bell, ShoppingBag, Package } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,8 @@ export function MobileAdminMenu() {
     { name: "Calendar", href: "/admin/calendar", icon: CalendarIcon },
     { name: "Notifications", href: "/admin/notifications", icon: Bell },
     { name: "Clients", href: "/admin/clients", icon: Users },
+    { name: "Products", href: "/admin/products", icon: ShoppingBag },
+    { name: "Orders", href: "/admin/orders", icon: Package },
   ];
 
   const handleLogout = () => {
