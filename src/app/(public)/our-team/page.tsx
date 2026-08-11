@@ -7,6 +7,7 @@ const teamMembers = [
     name: "Arif Rahman",
     title: "Head Barber",
     image: "/OurTeam/Stylish Men Black T Shirt Outfit _ Smart Casual Look for Men.jpeg",
+    imagePosition: "object-[50%_20%]",
     specialties: ["Skin Fade", "Classic Cut", "Hot Towel Shave"],
     experience: "8 yrs",
     ig: "@arif.cuts"
@@ -15,6 +16,7 @@ const teamMembers = [
     name: "Dina Kusuma",
     title: "Master Stylist",
     image: "/OurTeam/𝙈𝙞𝙙𝙣𝙞𝙜𝙝𝙩 𝘼𝙪𝙧𝙖 🖤🥀.jpeg",
+    imagePosition: "object-[50%_20%]",
     specialties: ["Balayage", "Women's Cuts", "Color Correction"],
     experience: "6 yrs",
     ig: "@dinacolors"
@@ -42,6 +44,30 @@ const teamMembers = [
     specialties: ["Classic Shave", "Beard Sculpting", "Fade"],
     experience: "3 yrs",
     ig: "@reza.barber"
+  },
+  {
+    name: "Maya Wijaya",
+    title: "Color Specialist",
+    image: "/OurTeam/maya.png",
+    specialties: ["Vivid Colors", "Color Correction", "Highlights"],
+    experience: "7 yrs",
+    ig: "@maya.colors"
+  },
+  {
+    name: "Sarah Amalia",
+    title: "Bridal Hair Expert",
+    image: "/OurTeam/sarah.png",
+    specialties: ["Bridal Styling", "Updos", "Glamour Waves"],
+    experience: "9 yrs",
+    ig: "@sarah.bridal"
+  },
+  {
+    name: "Bella Saputra",
+    title: "Extension Specialist",
+    image: "/OurTeam/bella.png",
+    specialties: ["Tape-ins", "Keratin Bonds", "Volume Enhancement"],
+    experience: "5 yrs",
+    ig: "@bella.extensions"
   }
 ];
 
@@ -63,6 +89,7 @@ export default function OurTeamPage() {
               title={member.title}
               image={member.image}
               specialties={member.specialties}
+              imagePosition={(member as any).imagePosition}
             />
             <div className="flex justify-between items-center px-2 mt-4 text-sm font-mono text-muted">
               <span>Exp: {member.experience}</span>
