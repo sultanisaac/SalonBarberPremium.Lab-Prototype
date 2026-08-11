@@ -63,6 +63,7 @@ export default function ProductsAdminClient({ initialProducts }: { initialProduc
   const [longPressId, setLongPressId] = useState<string | null>(null);
   const [isSelecting, setIsSelecting] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const justLongPressed = useRef(false);
   const [imageInput, setImageInput] = useState("");
 
   const filtered = products.filter(
@@ -128,14 +129,20 @@ export default function ProductsAdminClient({ initialProducts }: { initialProduc
   }
 
   function handleLongPressStart(id: string) {
+    if (isSelecting) return;
+    justLongPressed.current = false;
     longPressTimer.current = setTimeout(() => {
       setIsSelecting(true);
       setSelectedIds(new Set([id]));
+      justLongPressed.current = true;
     }, 500);
   }
 
   function handleLongPressEnd() {
-    if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
   }
 
   function toggleSelect(id: string) {
@@ -231,9 +238,20 @@ export default function ProductsAdminClient({ initialProducts }: { initialProduc
                 key={product.id}
                 onMouseDown={() => handleLongPressStart(product.id)}
                 onMouseUp={handleLongPressEnd}
+                onMouseLeave={handleLongPressEnd}
                 onTouchStart={() => handleLongPressStart(product.id)}
                 onTouchEnd={handleLongPressEnd}
-                onClick={() => isSelecting && toggleSelect(product.id)}
+                onTouchCancel={handleLongPressEnd}
+                onClick={(e) => {
+                  if (justLongPressed.current) {
+                    // Prevent the click event from undoing the long-press selection
+                    // But we don't reset justLongPressed here to avoid double-firing issues, 
+                    // we can safely reset it on the next touch start or we can reset it in a small timeout
+                    setTimeout(() => justLongPressed.current = false, 50);
+                    return;
+                  }
+                  if (isSelecting) toggleSelect(product.id);
+                }}
                 className={`relative group bg-white/3 border rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer
                   ${isSelected ? "border-gold/50 bg-gold/5" : "border-white/8 hover:border-white/20"}
                   ${!product.is_active ? "opacity-50" : ""}`}

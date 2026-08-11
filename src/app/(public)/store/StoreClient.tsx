@@ -44,14 +44,7 @@ export default function StoreClient({ initialProducts }: StoreClientProps) {
     <div className="min-h-screen bg-background pt-28 pb-32 md:pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-        {/* Back Button */}
-        <button
-          onClick={() => router.back()}
-          className="inline-flex items-center gap-2 text-sm text-muted hover:text-gold transition-colors mb-8 group"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          Go Back
-        </button>
+
 
         {/* Header */}
         <div className="text-center mb-12">
