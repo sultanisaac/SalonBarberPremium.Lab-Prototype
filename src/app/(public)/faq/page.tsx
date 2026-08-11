@@ -85,7 +85,7 @@ function FAQItem({ faq, isOpen, onClick }: { faq: any, isOpen: boolean, onClick:
 }
 
 export default function FAQPage() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
     <div className="pt-32 md:pt-40 pb-32 px-6 max-w-4xl mx-auto min-h-screen">
