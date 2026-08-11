@@ -65,6 +65,42 @@ export default function ProductsAdminClient({ initialProducts }: { initialProduc
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const justLongPressed = useRef(false);
   const [imageInput, setImageInput] = useState("");
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      
+      const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
+      if (!apiKey) {
+        alert("ImgBB API key is missing from environment variables.");
+        setIsUploadingImage(false);
+        return;
+      }
+      
+      const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+        method: "POST",
+        body: formData,
+      });
+      
+      const data = await res.json();
+      if (data.success) {
+        setImageInput(data.data.url);
+      } else {
+        alert("Failed to upload image.");
+      }
+    } catch (error) {
+      console.error("Image upload failed:", error);
+      alert("An error occurred during upload.");
+    } finally {
+      setIsUploadingImage(false);
+    }
+  }
 
   const filtered = products.filter(
     (p) =>
@@ -445,18 +481,31 @@ export default function ProductsAdminClient({ initialProducts }: { initialProduc
                 </label>
               </div>
 
-              {/* Image URL */}
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold text-muted uppercase tracking-wider">Image URL</span>
-                <input
-                  type="url"
-                  value={imageInput}
-                  onChange={(e) => setImageInput(e.target.value)}
-                  placeholder="https://... (imgbb, unsplash, etc.)"
-                  className="px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm text-foreground placeholder:text-muted/50 focus:outline-none focus:border-gold/40 transition-colors"
-                />
-                <p className="text-[11px] text-muted">Paste your imgbb image URL here. More images & direct upload coming soon.</p>
-              </label>
+              {/* Image Upload */}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-muted uppercase tracking-wider">Product Image</span>
+                <div className="flex items-center gap-4 p-4 bg-white/5 border border-white/10 rounded-xl">
+                  {imageInput ? (
+                    <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-white/10 shrink-0 bg-[#111]">
+                      <Image src={imageInput} alt="Preview" fill className="object-cover" />
+                    </div>
+                  ) : (
+                    <div className="w-16 h-16 rounded-lg border border-dashed border-white/20 flex items-center justify-center shrink-0 bg-[#111]">
+                      <ImageIcon className="w-6 h-6 text-muted" />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      disabled={isUploadingImage}
+                      className="w-full text-sm text-muted file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-gold/10 file:text-gold hover:file:bg-gold/20 cursor-pointer disabled:opacity-50"
+                    />
+                    {isUploadingImage && <p className="text-[11px] text-gold mt-2 animate-pulse">Uploading to ImgBB...</p>}
+                  </div>
+                </div>
+              </div>
 
               {/* Description */}
               <label className="flex flex-col gap-1.5">

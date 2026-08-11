@@ -3,29 +3,30 @@ import Link from 'next/link';
 
 const services = [
   {
-    category: "Men's Haircut",
+    category: "The Barber Studio",
     items: [
-      { name: "Classic Cut", price: "Rp 85.000", duration: "~60 min" },
       { name: "Fade / Skin Fade", price: "Rp 95.000", duration: "~60 min" },
-      { name: "Textured / Modern Cut", price: "Rp 110.000", duration: "~60 min" },
-      { name: "Kids Cut", price: "Rp 65.000", duration: "~60 min" },
+      { name: "Classic Gentlemen's Cut", price: "Rp 85.000", duration: "~45 min" },
+      { name: "Beard Trim & Design", price: "Rp 65.000", duration: "~30 min" },
+      { name: "Full Shave (Hot Towel)", price: "Rp 75.000", duration: "~45 min" },
     ]
   },
   {
-    category: "Beard & Shave",
+    category: "The Salon Suite",
     items: [
-      { name: "Beard Trim", price: "Rp 55.000", duration: "~60 min" },
-      { name: "Full Shave (Hot Towel)", price: "Rp 75.000", duration: "~60 min" },
-      { name: "Beard Design", price: "Rp 85.000", duration: "~60 min" },
+      { name: "Women's Precision Cut", price: "Rp 150.000", duration: "~60 min" },
+      { name: "Balayage & Highlights", price: "Rp 450.000", duration: "~120 min" },
+      { name: "Signature Blowout", price: "Rp 120.000", duration: "~45 min" },
+      { name: "Keratin Treatment", price: "Rp 550.000", duration: "~120 min" },
     ]
   },
   {
-    category: "Hair Treatment",
+    category: "Premium Treatments (Unisex)",
     items: [
-      { name: "Deep Conditioning", price: "Rp 120.000", duration: "~60 min" },
-      { name: "Scalp Treatment", price: "Rp 150.000", duration: "~60 min" },
-      { name: "Hair Coloring (Basic)", price: "Rp 200.000", duration: "~60 min" },
-      { name: "Highlights", price: "Rp 350.000", duration: "~60 min" },
+      { name: "Deep Conditioning Spa", price: "Rp 150.000", duration: "~45 min" },
+      { name: "Restorative Scalp Therapy", price: "Rp 180.000", duration: "~60 min" },
+      { name: "Color Correction", price: "Rp 350.000", duration: "~90 min" },
+      { name: "Hair Detox & Spa", price: "Rp 200.000", duration: "~60 min" },
     ]
   }
 ];

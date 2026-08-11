@@ -4,19 +4,19 @@ import Link from 'next/link';
 
 const galleryItems = [
   { 
+    label: "Balayage Transformation", 
+    before: "/Gallery/Balayage before.png", 
+    after: "/Gallery/Balayage after.png" 
+  },
+  { 
     label: "Skin Fade & Texture", 
     before: "/Gallery/Skin Fade & Texture before.png", 
     after: "/Gallery/Skin Fade & Texture after.png" 
   },
   { 
-    label: "Color Correction", 
-    before: "/Gallery/Color Correction before.png", 
-    after: "/Gallery/Color Correction after.png" 
-  },
-  { 
-    label: "Classic Scissor Cut", 
-    before: "/Gallery/Classic Scissor Cut before.png", 
-    after: "/Gallery/Classic Scissor Cut after.png" 
+    label: "Voluminous Blowout", 
+    before: "/Gallery/Voluminous Blowout before.png", 
+    after: "/Gallery/Voluminous Blowout after.png" 
   },
   { 
     label: "Beard Reshaping", 
@@ -24,9 +24,9 @@ const galleryItems = [
     after: "/Gallery/Beard Reshaping after.png" 
   },
   { 
-    label: "Highlights & Styling", 
-    before: "/Gallery/Highlights & Styling before.png", 
-    after: "/Gallery/Highlights & Styling after.png" 
+    label: "Women's Precision Cut", 
+    before: "/Gallery/Womens Precision Cut before.png", 
+    after: "/Gallery/Womens Precision Cut after.png" 
   },
   { 
     label: "Modern Mullet", 

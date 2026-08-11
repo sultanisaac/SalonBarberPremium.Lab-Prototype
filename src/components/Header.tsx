@@ -13,6 +13,7 @@ const links = [
   { name: 'Our Team', href: '/our-team' },
   { name: 'Gallery', href: '/gallery' },
   { name: 'Store', href: '/store' },
+  { name: 'FAQ', href: '/faq' },
   { name: 'Contact', href: '/contact' },
 ];
 

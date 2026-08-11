@@ -7,15 +7,15 @@ const teamMembers = [
     name: "Arif Rahman",
     title: "Head Barber",
     image: "/OurTeam/Stylish Men Black T Shirt Outfit _ Smart Casual Look for Men.jpeg",
-    specialties: ["Fade", "Skin Fade", "Classic Cut"],
+    specialties: ["Skin Fade", "Classic Cut", "Hot Towel Shave"],
     experience: "8 yrs",
     ig: "@arif.cuts"
   },
   {
     name: "Dina Kusuma",
-    title: "Color Specialist",
+    title: "Master Stylist",
     image: "/OurTeam/𝙈𝙞𝙙𝙣𝙞𝙜𝙝𝙩 𝘼𝙪𝙧𝙖 🖤🥀.jpeg",
-    specialties: ["Balayage", "Highlights", "Color Correction"],
+    specialties: ["Balayage", "Women's Cuts", "Color Correction"],
     experience: "6 yrs",
     ig: "@dinacolors"
   },
@@ -23,7 +23,7 @@ const teamMembers = [
     name: "Bimo Satria",
     title: "Senior Stylist",
     image: "/OurTeam/Attitude huh___.jpeg",
-    specialties: ["Modern Cuts", "Texture", "Scissor Work"],
+    specialties: ["Modern Cuts", "Blowouts", "Texture"],
     experience: "5 yrs",
     ig: "@bimo.styles"
   },
@@ -31,7 +31,7 @@ const teamMembers = [
     name: "Hana Pratiwi",
     title: "Treatment Expert",
     image: "/OurTeam/KOREANS BOY CUT.jpeg",
-    specialties: ["Scalp Health", "Deep Conditioning"],
+    specialties: ["Keratin", "Scalp Health", "Hair Spa"],
     experience: "4 yrs",
     ig: "@hana.treats"
   },
@@ -39,7 +39,7 @@ const teamMembers = [
     name: "Reza Fauzan",
     title: "Barber",
     image: "/OurTeam/Low Taper Fade with Textured Curls for Black Men.jpeg",
-    specialties: ["Classic Shave", "Hot Towel", "Beard Trim"],
+    specialties: ["Classic Shave", "Beard Sculpting", "Fade"],
     experience: "3 yrs",
     ig: "@reza.barber"
   }

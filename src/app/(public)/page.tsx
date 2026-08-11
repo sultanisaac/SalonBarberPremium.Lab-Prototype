@@ -18,12 +18,14 @@ export default function Home() {
           <div className="flex flex-col gap-6">
             <FadeIn>
               <h1 className="text-5xl md:text-7xl font-bold leading-tight text-foreground">
-                Where Craft <br/><span className="text-gold italic">Meets Precision.</span>
+                Where Craft <br/>
+                Meets Precision <br/>
+                <span className="text-gold italic">& Beauty.</span>
               </h1>
             </FadeIn>
             <FadeIn>
               <p className="text-lg md:text-xl text-muted max-w-md">
-                Premium grooming experience tailored for you. Step into a world of sophisticated styling.
+                The ultimate premium grooming and beauty experience tailored for you. Step into a world of sophisticated styling.
               </p>
             </FadeIn>
             <FadeIn className="flex flex-col sm:flex-row gap-4 mt-4">
@@ -88,18 +90,18 @@ export default function Home() {
         <StaggerContainer className="grid md:grid-cols-3 gap-6">
           <ServiceCard 
             icon={<Scissors className="w-8 h-8 text-gold" />}
-            title="Haircut & Styling"
-            description="Classic and modern cuts tailored to your face shape and personal style."
-          />
-          <ServiceCard 
-            icon={<Droplets className="w-8 h-8 text-gold" />}
-            title="Beard & Shave"
-            description="Precision trimming and traditional hot towel shaves for the ultimate sharp look."
+            title="The Barber Studio"
+            description="Precision cuts, fades, and traditional hot towel shaves for the ultimate sharp look."
           />
           <ServiceCard 
             icon={<Sparkles className="w-8 h-8 text-gold" />}
-            title="Color & Treatment"
-            description="Premium color services and restorative scalp treatments for healthy hair."
+            title="The Salon Suite"
+            description="Balayage, signature blowouts, and women's precision cuts tailored to your personal style."
+          />
+          <ServiceCard 
+            icon={<Droplets className="w-8 h-8 text-gold" />}
+            title="Premium Treatments"
+            description="Keratin treatments, premium coloring, and restorative scalp therapies for healthy hair."
           />
         </StaggerContainer>
       </section>
@@ -155,24 +157,24 @@ export default function Home() {
         <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
           <FadeIn className="flex flex-col gap-4">
             <BeforeAfterSlider 
+              beforeImage="/Gallery/Balayage before.png" 
+              afterImage="/Gallery/Balayage after.png" 
+            />
+            <h3 className="text-center font-display text-xl text-foreground/90">Balayage Transformation</h3>
+          </FadeIn>
+          <FadeIn className="flex flex-col gap-4">
+            <BeforeAfterSlider 
               beforeImage="/Gallery/Skin Fade & Texture before.png" 
               afterImage="/Gallery/Skin Fade & Texture after.png" 
             />
             <h3 className="text-center font-display text-xl text-foreground/90">Skin Fade & Texture</h3>
           </FadeIn>
-          <FadeIn className="flex flex-col gap-4">
-            <BeforeAfterSlider 
-              beforeImage="/Gallery/Color Correction before.png" 
-              afterImage="/Gallery/Color Correction after.png" 
-            />
-            <h3 className="text-center font-display text-xl text-foreground/90">Color Correction</h3>
-          </FadeIn>
           <FadeIn className="flex flex-col gap-4 hidden lg:flex">
             <BeforeAfterSlider 
-              beforeImage="/Gallery/Classic Scissor Cut before.png" 
-              afterImage="/Gallery/Classic Scissor Cut after.png" 
+              beforeImage="/Gallery/Voluminous Blowout before.png" 
+              afterImage="/Gallery/Voluminous Blowout after.png" 
             />
-            <h3 className="text-center font-display text-xl text-foreground/90">Classic Scissor Cut</h3>
+            <h3 className="text-center font-display text-xl text-foreground/90">Voluminous Blowout</h3>
           </FadeIn>
         </StaggerContainer>
         
