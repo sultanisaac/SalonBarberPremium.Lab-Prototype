@@ -11,7 +11,8 @@ const galleryItems = [
   { 
     label: "Skin Fade & Texture", 
     before: "/Gallery/Skin Fade & Texture before.png", 
-    after: "/Gallery/Skin Fade & Texture after.png" 
+    after: "/Gallery/Skin Fade & Texture after.png",
+    imagePosition: "object-[50%_20%]"
   },
   { 
     label: "Voluminous Blowout", 
@@ -48,7 +49,11 @@ export default function GalleryPage() {
       <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
         {galleryItems.map((item, idx) => (
           <FadeIn key={idx} className="flex flex-col gap-4">
-            <BeforeAfterSlider beforeImage={item.before} afterImage={item.after} />
+            <BeforeAfterSlider 
+              beforeImage={item.before} 
+              afterImage={item.after} 
+              imagePosition={item.imagePosition}
+            />
             <h3 className="text-center font-display text-xl text-foreground/90">{item.label}</h3>
           </FadeIn>
         ))}

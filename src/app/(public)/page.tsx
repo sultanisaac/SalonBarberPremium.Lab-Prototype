@@ -124,19 +124,21 @@ export default function Home() {
               name="Arif Rahman" 
               title="Head Barber" 
               image="/OurTeam/Stylish Men Black T Shirt Outfit _ Smart Casual Look for Men.jpeg"
+              imagePosition="object-[50%_20%]"
               specialties={["Fade", "Skin Fade"]}
             />
             <TeamCard 
               name="Dina Kusuma" 
-              title="Color Specialist" 
+              title="Master Stylist" 
               image="/OurTeam/𝙈𝙞𝙙𝙣𝙞𝙜𝙝𝙩 𝘼𝙪𝙧𝙖 🖤🥀.jpeg"
+              imagePosition="object-[50%_20%]"
               specialties={["Balayage", "Highlights"]}
             />
             <TeamCard 
-              name="Bimo Satria" 
-              title="Senior Stylist" 
-              image="/OurTeam/Attitude huh___.jpeg"
-              specialties={["Modern Cuts", "Texture"]}
+              name="Maya Wijaya" 
+              title="Color Specialist" 
+              image="/OurTeam/maya.png"
+              specialties={["Vivid Colors", "Color Correction"]}
             />
           </StaggerContainer>
           <div className="mt-8 text-center md:hidden">
@@ -166,6 +168,7 @@ export default function Home() {
             <BeforeAfterSlider 
               beforeImage="/Gallery/Skin Fade & Texture before.png" 
               afterImage="/Gallery/Skin Fade & Texture after.png" 
+              imagePosition="object-[50%_20%]"
             />
             <h3 className="text-center font-display text-xl text-foreground/90">Skin Fade & Texture</h3>
           </FadeIn>
