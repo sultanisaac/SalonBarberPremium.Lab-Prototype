@@ -15,7 +15,7 @@ const transporter = nodemailer.createTransport({
 const FROM_EMAIL = process.env.SMTP_FROM || process.env.EMAIL_USER || "noreply@salonbarberpremium.com";
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
 
-async function sendMail(to: string, subject: string, html: string) {
+export async function sendMail(to: string, subject: string, html: string) {
   if (!(process.env.SMTP_USER || process.env.EMAIL_USER) || !(process.env.SMTP_PASSWORD || process.env.EMAIL_PASS)) {
     console.warn("SMTP credentials not configured. Email would have been sent to:", to, "Subject:", subject);
     return;

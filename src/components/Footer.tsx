@@ -24,6 +24,7 @@ export function Footer() {
               <li><Link href="/services" className="hover:text-gold transition-colors">Services & Pricing</Link></li>
               <li><Link href="/our-team" className="hover:text-gold transition-colors">Our Team</Link></li>
               <li><Link href="/gallery" className="hover:text-gold transition-colors">Gallery</Link></li>
+              <li><Link href="/store" className="hover:text-gold transition-colors">Shop Products</Link></li>
               <li><Link href="/book" className="hover:text-gold transition-colors">Book Appointment</Link></li>
             </ul>
           </div>
