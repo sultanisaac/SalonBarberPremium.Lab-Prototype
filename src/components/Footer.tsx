@@ -9,9 +9,14 @@ export function Footer() {
           <div className="md:col-span-2 lg:col-span-3">
             <Link href="/" className="inline-flex items-center gap-3 mb-4">
               <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-12 w-auto object-contain" />
-              <span className="font-display text-2xl font-bold tracking-widest text-gold">
-                Salon Barber Premium
-              </span>
+              <div className="flex flex-col items-start gap-1">
+                <span className="font-display text-2xl font-bold tracking-widest text-gold leading-none">
+                  Salon Barber Premium
+                </span>
+                <span className="text-[9px] uppercase font-mono tracking-wider bg-white/10 border border-white/20 text-white/70 px-2 py-0.5 rounded-full mt-0.5">
+                  Prototype
+                </span>
+              </div>
             </Link>
             <p className="text-muted max-w-sm mt-4">
               Where craft meets precision. Experience the finest grooming and styling in a premium atmosphere.

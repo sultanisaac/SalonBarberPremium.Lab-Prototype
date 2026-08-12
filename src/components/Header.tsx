@@ -39,9 +39,14 @@ export function Header() {
           <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-3" onClick={() => setIsOpen(false)}>
               <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-10 w-auto object-contain" />
-              <span className="font-display text-lg font-bold tracking-widest text-gold hidden sm:inline-block">
-                Salon Barber Premium
-              </span>
+              <div className="hidden sm:flex items-center gap-2">
+                <span className="font-display text-lg font-bold tracking-widest text-gold">
+                  Salon Barber Premium
+                </span>
+                <span className="text-[9px] uppercase font-mono tracking-wider bg-white/10 border border-white/20 text-white/70 px-2 py-0.5 rounded-full whitespace-nowrap">
+                  Prototype
+                </span>
+              </div>
             </Link>
             
             <nav className="hidden md:flex items-center gap-8 text-sm font-medium tracking-wide">
