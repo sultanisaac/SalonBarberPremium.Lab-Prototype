@@ -1,17 +1,22 @@
 import Link from 'next/link';
-import { PrototypeNotice } from './PrototypeNotice';
+
 
 export function Footer() {
   return (
     <>
-      <footer className="w-full border-t border-white/5 bg-background pt-16 pb-8 px-6 z-10">
+      <footer className="w-full border-t border-white/5 bg-background pt-16 pb-28 md:pb-8 px-6 z-10">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12 mb-16">
           <div className="md:col-span-2 lg:col-span-3">
             <Link href="/" className="inline-flex items-center gap-3 mb-4">
               <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-12 w-auto object-contain" />
-              <span className="font-display text-2xl font-bold tracking-widest text-gold">
-                Salon Barber Premium
-              </span>
+              <div className="flex flex-col items-start gap-1">
+                <span className="font-display text-2xl font-bold tracking-widest text-gold leading-none">
+                  Salon Barber Premium
+                </span>
+                <span className="text-[9px] uppercase font-mono tracking-wider bg-white/10 border border-white/20 text-white/70 px-2 py-0.5 rounded-full mt-0.5">
+                  Prototype
+                </span>
+              </div>
             </Link>
             <p className="text-muted max-w-sm mt-4">
               Where craft meets precision. Experience the finest grooming and styling in a premium atmosphere.
@@ -62,7 +67,6 @@ export function Footer() {
           </div>
         </div>
       </footer>
-      <PrototypeNotice />
     </>
   );
 }

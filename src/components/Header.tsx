@@ -1,6 +1,5 @@
 "use client";
 import Link from 'next/link';
-import { PrototypeNotice } from './PrototypeNotice';
 import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -30,7 +29,6 @@ export function Header() {
   return (
     <>
       <div className="fixed top-0 left-0 right-0 z-50 flex flex-col">
-        <PrototypeNotice />
         <header className={cn(
           "transition-all duration-300 border-b w-full",
           isOpen ? "bg-transparent border-transparent" : (scrolled ? "bg-background/80 backdrop-blur-md border-white/10" : "bg-transparent border-transparent"),
@@ -39,9 +37,14 @@ export function Header() {
           <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-3" onClick={() => setIsOpen(false)}>
               <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-10 w-auto object-contain" />
-              <span className="font-display text-lg font-bold tracking-widest text-gold hidden sm:inline-block">
-                Salon Barber Premium
-              </span>
+              <div className="hidden sm:flex items-center gap-2">
+                <span className="font-display text-lg font-bold tracking-widest text-gold">
+                  Salon Barber Premium
+                </span>
+                <span className="text-[9px] uppercase font-mono tracking-wider bg-white/10 border border-white/20 text-white/70 px-2 py-0.5 rounded-full whitespace-nowrap">
+                  Prototype
+                </span>
+              </div>
             </Link>
             
             <nav className="hidden md:flex items-center gap-8 text-sm font-medium tracking-wide">
