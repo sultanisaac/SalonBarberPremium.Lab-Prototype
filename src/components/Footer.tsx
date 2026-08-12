@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { PrototypeNotice } from './PrototypeNotice';
+
 
 export function Footer() {
   return (
     <>
-      <footer className="w-full border-t border-white/5 bg-background pt-16 pb-8 px-6 z-10">
+      <footer className="w-full border-t border-white/5 bg-background pt-16 pb-28 md:pb-8 px-6 z-10">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12 mb-16">
           <div className="md:col-span-2 lg:col-span-3">
             <Link href="/" className="inline-flex items-center gap-3 mb-4">
@@ -67,7 +67,6 @@ export function Footer() {
           </div>
         </div>
       </footer>
-      <PrototypeNotice />
     </>
   );
 }

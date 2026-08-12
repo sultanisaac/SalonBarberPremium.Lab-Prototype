@@ -1,6 +1,5 @@
 "use client";
 import Link from 'next/link';
-import { PrototypeNotice } from './PrototypeNotice';
 import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -30,7 +29,6 @@ export function Header() {
   return (
     <>
       <div className="fixed top-0 left-0 right-0 z-50 flex flex-col">
-        <PrototypeNotice />
         <header className={cn(
           "transition-all duration-300 border-b w-full",
           isOpen ? "bg-transparent border-transparent" : (scrolled ? "bg-background/80 backdrop-blur-md border-white/10" : "bg-transparent border-transparent"),

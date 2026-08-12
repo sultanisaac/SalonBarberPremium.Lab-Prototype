@@ -1,6 +1,5 @@
 import { PinProtection } from "@/components/PinProtection";
 import { Sidebar } from "@/components/Sidebar";
-import { PrototypeNotice } from "@/components/PrototypeNotice";
 import { MobileAdminMenu } from "@/components/MobileAdminMenu";
 
 export default function AdminLayout({
@@ -11,7 +10,6 @@ export default function AdminLayout({
   return (
     <PinProtection>
       <div className="flex flex-col h-screen overflow-hidden bg-background text-foreground">
-        <PrototypeNotice />
         <div className="flex flex-grow overflow-hidden">
         <Sidebar />
         <main className="flex-grow flex flex-col h-full overflow-hidden">
