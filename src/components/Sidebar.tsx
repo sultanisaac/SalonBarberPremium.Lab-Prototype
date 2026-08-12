@@ -23,11 +23,14 @@ export function Sidebar() {
 
   return (
     <aside className="w-64 border-r border-white/10 bg-background/50 h-screen sticky top-0 flex flex-col hidden md:flex">
-      <div className="p-6 border-b border-white/10">
-        <Link href="/" className="inline-block">
+      <div className="p-6 border-b border-white/10 flex flex-col items-start">
+        <Link href="/" className="inline-flex items-center gap-2 mb-2">
           <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-8 w-auto object-contain" />
+          <span className="text-[9px] uppercase font-mono tracking-wider bg-white/10 border border-white/20 text-white/70 px-2 py-0.5 rounded-full whitespace-nowrap">
+            Prototype
+          </span>
         </Link>
-        <p className="text-xs text-muted font-mono mt-1 uppercase tracking-wider">Admin Panel</p>
+        <p className="text-xs text-muted font-mono uppercase tracking-wider">Admin Panel</p>
       </div>
       
       <nav className="p-4 flex flex-col gap-2">
