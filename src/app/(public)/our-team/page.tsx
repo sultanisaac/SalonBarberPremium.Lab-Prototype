@@ -90,11 +90,8 @@ export default function OurTeamPage() {
               image={member.image}
               specialties={member.specialties}
               imagePosition={(member as any).imagePosition}
+              experience={member.experience}
             />
-            <div className="flex justify-between items-center px-2 mt-4 text-sm font-mono text-muted">
-              <span>Exp: {member.experience}</span>
-              <a href="#" className="hover:text-gold transition-colors">{member.ig}</a>
-            </div>
           </FadeIn>
         ))}
       </StaggerContainer>

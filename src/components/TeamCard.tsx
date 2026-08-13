@@ -1,9 +1,14 @@
 "use client";
 import { motion } from 'framer-motion';
 
-export function TeamCard({ name, title, image, specialties, imagePosition = "object-center" }: { name: string, title: string, image: string, specialties: string[], imagePosition?: string }) {
+export function TeamCard({ name, title, image, specialties, imagePosition = "object-center", experience }: { name: string, title: string, image: string, specialties: string[], imagePosition?: string, experience?: string }) {
   return (
-    <motion.div whileHover={{ scale: 1.02 }} className="glass-card overflow-hidden group cursor-pointer border border-white/5 hover:border-gold/30 transition-colors flex flex-col">
+    <motion.div whileHover={{ scale: 1.02 }} className="glass-card overflow-hidden group cursor-pointer border border-white/5 hover:border-gold/30 transition-colors flex flex-col h-full relative">
+      {experience && (
+        <div className="absolute top-2 right-2 z-20 px-2 py-1 bg-background/80 backdrop-blur-sm border border-gold/30 text-gold text-xs font-mono rounded-sm">
+          {experience} Exp
+        </div>
+      )}
       <div className="aspect-[3/2] bg-background/50 overflow-hidden relative">
         <img 
           src={image} 
