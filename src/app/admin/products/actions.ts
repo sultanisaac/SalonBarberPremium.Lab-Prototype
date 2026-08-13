@@ -145,6 +145,16 @@ export async function getProducts(): Promise<Product[]> {
   }
 }
 
+export async function getProductById(id: string): Promise<Product | null> {
+  try {
+    const product = await kv.get(`sbp:product:${id}`);
+    return product ? (product as Product) : null;
+  } catch (error) {
+    console.error('Error fetching product by id:', error);
+    return null;
+  }
+}
+
 export async function getActiveProducts(): Promise<Product[]> {
   const all = await getProducts();
   return all.filter((p) => p.is_active);

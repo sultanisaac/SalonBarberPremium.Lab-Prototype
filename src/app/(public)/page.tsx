@@ -2,11 +2,30 @@ import Link from 'next/link';
 import { ServiceCard } from '@/components/ServiceCard';
 import { TeamCard } from '@/components/TeamCard';
 import { FadeIn, StaggerContainer } from '@/components/Animations';
-import { Scissors, Sparkles, Droplets, Star } from 'lucide-react';
 import { BeforeAfterSlider } from '@/components/BeforeAfterSlider';
 import { HeroBackground } from '@/components/HeroBackground';
 import { TestimonialSlider } from '@/components/TestimonialSlider';
+import Image from 'next/image';
 
+const endResults = [
+  { 
+    label: "Skin Fade & Texture", 
+    image: "/Gallery/Skin Fade & Texture after.png",
+    imagePosition: "object-[50%_20%]"
+  },
+  { 
+    label: "Voluminous Blowout", 
+    image: "/Gallery/Voluminous Blowout after.png" 
+  },
+  { 
+    label: "Beard Reshaping", 
+    image: "/Gallery/Beard Reshaping after.png" 
+  },
+  { 
+    label: "Women's Precision Cut", 
+    image: "/Gallery/Womens Precision Cut after.png" 
+  },
+];
 export default function Home() {
   return (
     <div className="flex flex-col items-center">
@@ -89,17 +108,17 @@ export default function Home() {
         
         <StaggerContainer className="grid md:grid-cols-3 gap-6">
           <ServiceCard 
-            icon={<Scissors className="w-8 h-8 text-gold" />}
+            image="/WhatWeDo/barber_studio_service.png"
             title="The Barber Studio"
             description="Precision cuts, fades, and traditional hot towel shaves for the ultimate sharp look."
           />
           <ServiceCard 
-            icon={<Sparkles className="w-8 h-8 text-gold" />}
+            image="/WhatWeDo/salon_suite_service.png"
             title="The Salon Suite"
             description="Balayage, signature blowouts, and women's precision cuts tailored to your personal style."
           />
           <ServiceCard 
-            icon={<Droplets className="w-8 h-8 text-gold" />}
+            image="/WhatWeDo/premium_treatments_service.png"
             title="Premium Treatments"
             description="Keratin treatments, premium coloring, and restorative scalp therapies for healthy hair."
           />
@@ -149,36 +168,34 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Before/After Gallery Teaser */}
+      {/* Gallery Section */}
       <section className="w-full max-w-6xl px-6 py-24 z-10 text-center">
         <FadeIn className="mb-16">
-          <h2 className="text-4xl text-gold mb-4">The Transformation</h2>
+          <h2 className="text-4xl text-gold mb-4">Gallery</h2>
           <p className="text-muted">Real results from our studio.</p>
         </FadeIn>
         
-        <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
-          <FadeIn className="flex flex-col gap-4">
-            <BeforeAfterSlider 
-              beforeImage="/Gallery/Balayage before.png" 
-              afterImage="/Gallery/Balayage after.png" 
-            />
-            <h3 className="text-center font-display text-xl text-foreground/90">Balayage Transformation</h3>
-          </FadeIn>
-          <FadeIn className="flex flex-col gap-4">
-            <BeforeAfterSlider 
-              beforeImage="/Gallery/Skin Fade & Texture before.png" 
-              afterImage="/Gallery/Skin Fade & Texture after.png" 
-              imagePosition="object-[50%_20%]"
-            />
-            <h3 className="text-center font-display text-xl text-foreground/90">Skin Fade & Texture</h3>
-          </FadeIn>
-          <FadeIn className="flex flex-col gap-4 hidden lg:flex">
-            <BeforeAfterSlider 
-              beforeImage="/Gallery/Voluminous Blowout before.png" 
-              afterImage="/Gallery/Voluminous Blowout after.png" 
-            />
-            <h3 className="text-center font-display text-xl text-foreground/90">Voluminous Blowout</h3>
-          </FadeIn>
+        <StaggerContainer className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-12">
+          {endResults.map((item, idx) => (
+            <FadeIn key={idx} className="flex flex-col gap-2 md:gap-4 group">
+              <Link 
+                href="/gallery"
+                className="aspect-[3/4] relative overflow-hidden rounded-lg border border-white/5 cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-gold/50 block"
+              >
+                <Image
+                  src={item.image}
+                  alt={item.label}
+                  fill
+                  className={`object-cover transition-transform duration-700 group-hover:scale-105 ${item.imagePosition || ""}`}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <div className="absolute bottom-0 left-0 right-0 p-2 md:p-4 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 text-center">
+                  <span className="text-gold font-medium font-display text-sm md:text-lg">{item.label}</span>
+                </div>
+              </Link>
+              <h3 className="text-center font-medium text-foreground/80 md:hidden text-xs">{item.label}</h3>
+            </FadeIn>
+          ))}
         </StaggerContainer>
         
         <FadeIn>

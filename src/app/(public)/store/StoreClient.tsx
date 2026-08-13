@@ -32,7 +32,6 @@ export default function StoreClient({ initialProducts }: StoreClientProps) {
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState('all');
   const [direction, setDirection] = useState(0);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const { addItem } = useCartStore();
   const categoryScrollRef = useRef<HTMLDivElement>(null);
 
@@ -161,7 +160,7 @@ export default function StoreClient({ initialProducts }: StoreClientProps) {
                     return (
                       <div
                         key={product.id}
-                        onClick={() => setSelectedProduct(product)}
+                        onClick={() => router.push(`/store/${product.id}`)}
                         className="group bg-white/3 border border-white/8 rounded-2xl overflow-hidden hover:border-gold/30 hover:bg-white/5 transition-all duration-300 flex flex-col cursor-pointer pointer-events-auto"
                       >
                         {/* Image */}
@@ -249,73 +248,6 @@ export default function StoreClient({ initialProducts }: StoreClientProps) {
         </div>
       </div>
 
-      {/* Product Detail Modal */}
-      {selectedProduct && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setSelectedProduct(null)} />
-          <div className="relative bg-[#111] border border-white/10 rounded-2xl w-full max-w-sm overflow-y-auto shadow-2xl z-10 max-h-[90vh]">
-            <button onClick={() => setSelectedProduct(null)} className="absolute top-3 right-3 z-20 p-1.5 bg-black/50 text-white rounded-full hover:bg-black/70 backdrop-blur-md transition-colors">
-              <X className="w-4 h-4" />
-            </button>
-            <div className="relative aspect-square w-full bg-white/5">
-              {selectedProduct.images?.[0] ? (
-                <Image src={selectedProduct.images[0]} alt={selectedProduct.name} fill className="object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-muted/40">
-                  <Package className="w-12 h-12" />
-                </div>
-              )}
-            </div>
-            <div className="p-5 flex flex-col gap-3">
-              <div>
-                <p className="text-xs text-muted capitalize mb-1">{selectedProduct.category}</p>
-                <h2 className="text-xl font-display font-bold text-foreground leading-tight">{selectedProduct.name}</h2>
-              </div>
-              
-              <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
-                <span className="px-2 py-1 bg-white/5 rounded-md text-muted border border-white/10">Stock: {selectedProduct.stock}</span>
-                {selectedProduct.weight && <span className="px-2 py-1 bg-white/5 rounded-md text-muted border border-white/10">{selectedProduct.weight}g</span>}
-                {selectedProduct.volume_ml && <span className="px-2 py-1 bg-white/5 rounded-md text-muted border border-white/10">{selectedProduct.volume_ml}ml</span>}
-              </div>
-
-              {selectedProduct.description ? (
-                <p className="text-sm text-muted leading-relaxed mt-1">
-                  {selectedProduct.description}
-                </p>
-              ) : (
-                <p className="text-sm text-muted italic mt-1">No description available.</p>
-              )}
-
-              <div className="flex items-center justify-between mt-4 pt-4 border-t border-white/10">
-                <span className="text-xl font-bold text-gold">{formatPrice(selectedProduct.price)}</span>
-                
-                {selectedProduct.stock !== undefined && selectedProduct.stock <= 0 ? (
-                  <div className="px-4 py-2 rounded-xl text-sm font-semibold text-muted bg-white/5 border border-white/10 cursor-not-allowed">
-                    Sold Out
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => {
-                      addItem({
-                        id: selectedProduct.id,
-                        name: selectedProduct.name,
-                        price: selectedProduct.price,
-                        image: selectedProduct.images?.[0],
-                        weight: selectedProduct.weight || 150,
-                      });
-                      setSelectedProduct(null);
-                    }}
-                    className="flex items-center gap-2 px-5 py-2 bg-gold text-background rounded-xl text-sm font-semibold hover:bg-gold/90 active:scale-95 transition-all"
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    Add to Cart
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

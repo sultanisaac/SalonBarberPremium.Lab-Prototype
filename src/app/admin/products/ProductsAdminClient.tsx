@@ -286,7 +286,11 @@ export default function ProductsAdminClient({ initialProducts }: { initialProduc
                     setTimeout(() => justLongPressed.current = false, 50);
                     return;
                   }
-                  if (isSelecting) toggleSelect(product.id);
+                  if (isSelecting) {
+                    toggleSelect(product.id);
+                  } else {
+                    openEdit(product);
+                  }
                 }}
                 className={`relative group bg-white/3 border rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer
                   ${isSelected ? "border-gold/50 bg-gold/5" : "border-white/8 hover:border-white/20"}
@@ -338,7 +342,7 @@ export default function ProductsAdminClient({ initialProducts }: { initialProduc
 
                 {/* Hover Actions */}
                 {!isSelecting && (
-                  <div className="absolute inset-0 bg-background/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                  <div className="absolute inset-0 bg-background/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex items-center justify-center gap-3">
                     <button
                       onClick={(e) => { e.stopPropagation(); openEdit(product); }}
                       className="p-2.5 bg-gold/20 border border-gold/30 text-gold rounded-xl hover:bg-gold/30 transition-colors"
