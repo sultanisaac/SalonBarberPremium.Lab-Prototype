@@ -6,6 +6,7 @@ import { BeforeAfterSlider } from '@/components/BeforeAfterSlider';
 import { HeroBackground } from '@/components/HeroBackground';
 import { TestimonialSlider } from '@/components/TestimonialSlider';
 import Image from 'next/image';
+import { MapPin, Clock, Phone, Mail } from 'lucide-react';
 
 const endResults = [
   { 
@@ -60,42 +61,15 @@ export default function Home() {
       </section>
 
       {/* Social Proof Strip */}
-      <div className="w-full bg-warm/10 border-y border-white/5 py-4 overflow-hidden flex flex-nowrap z-10">
-        <div className="animate-marquee flex shrink-0 gap-16 pr-16 items-center text-sm font-mono text-gold/80 tracking-widest uppercase">
+      <div className="w-full bg-warm/10 border-y border-white/5 py-6 z-10">
+        <div className="flex flex-wrap justify-center gap-x-8 md:gap-x-16 gap-y-4 px-6 items-center text-xs md:text-sm font-mono text-gold/80 tracking-widest uppercase">
           <span>500+ Happy Clients</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span className="hidden md:block w-1.5 h-1.5 rounded-full bg-gold/50" />
           <span>5-Star Rated</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span className="hidden md:block w-1.5 h-1.5 rounded-full bg-gold/50" />
           <span>Est. 2018</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
+          <span className="hidden md:block w-1.5 h-1.5 rounded-full bg-gold/50" />
           <span>Award-Winning Stylists</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>500+ Happy Clients</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>5-Star Rated</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>Est. 2018</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>Award-Winning Stylists</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-        </div>
-        <div className="animate-marquee flex shrink-0 gap-16 pr-16 items-center text-sm font-mono text-gold/80 tracking-widest uppercase" aria-hidden="true">
-          <span>500+ Happy Clients</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>5-Star Rated</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>Est. 2018</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>Award-Winning Stylists</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>500+ Happy Clients</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>5-Star Rated</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>Est. 2018</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
-          <span>Award-Winning Stylists</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-gold/50" />
         </div>
       </div>
 
@@ -214,6 +188,64 @@ export default function Home() {
         <FadeIn>
           <TestimonialSlider />
         </FadeIn>
+      </section>
+
+      {/* Visit Us / Contact Section */}
+      <section className="w-full max-w-6xl px-6 py-24 z-10 border-t border-white/5">
+        <FadeIn className="text-center mb-16">
+          <h2 className="text-4xl text-gold mb-4">Visit Us</h2>
+          <p className="text-muted">Experience the premium difference in person.</p>
+        </FadeIn>
+        
+        <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+          <FadeIn className="glass-card p-8 flex flex-col items-center md:items-start gap-4">
+            <div className="p-4 rounded-full bg-gold/10 text-gold mb-2">
+              <MapPin className="w-6 h-6" />
+            </div>
+            <h3 className="text-xl text-foreground font-medium">Location</h3>
+            <p className="text-muted text-sm md:text-base leading-relaxed">
+              123 Premium Boulevard<br />
+              Suite 400<br />
+              New York, NY 10001
+            </p>
+          </FadeIn>
+
+          <FadeIn className="glass-card p-8 flex flex-col items-center md:items-start gap-4">
+            <div className="p-4 rounded-full bg-gold/10 text-gold mb-2">
+              <Clock className="w-6 h-6" />
+            </div>
+            <h3 className="text-xl text-foreground font-medium">Hours</h3>
+            <div className="text-muted text-sm md:text-base leading-relaxed w-full">
+              <div className="flex justify-between w-full mb-1">
+                <span>Mon - Fri</span>
+                <span className="text-foreground text-right">9:00 AM - 8:00 PM</span>
+              </div>
+              <div className="flex justify-between w-full mb-1">
+                <span>Saturday</span>
+                <span className="text-foreground text-right">10:00 AM - 6:00 PM</span>
+              </div>
+              <div className="flex justify-between w-full">
+                <span>Sunday</span>
+                <span className="text-gold text-right">Closed</span>
+              </div>
+            </div>
+          </FadeIn>
+
+          <FadeIn className="glass-card p-8 flex flex-col items-center md:items-start gap-4">
+            <div className="p-4 rounded-full bg-gold/10 text-gold mb-2">
+              <Phone className="w-6 h-6" />
+            </div>
+            <h3 className="text-xl text-foreground font-medium">Contact</h3>
+            <div className="text-muted text-sm md:text-base leading-relaxed">
+              <p className="mb-2 flex items-center gap-2 justify-center md:justify-start">
+                <Phone className="w-4 h-4" /> +1 (555) 123-4567
+              </p>
+              <p className="flex items-center gap-2 justify-center md:justify-start">
+                <Mail className="w-4 h-4" /> hello@salonbarber.com
+              </p>
+            </div>
+          </FadeIn>
+        </StaggerContainer>
       </section>
 
       {/* Booking CTA Banner */}

@@ -170,6 +170,8 @@ export default function StoreClient({ initialProducts }: StoreClientProps) {
                               src={primaryImage}
                               alt={product.name}
                               fill
+                              priority
+                              unoptimized
                               className="object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none"
                             />
                           ) : (

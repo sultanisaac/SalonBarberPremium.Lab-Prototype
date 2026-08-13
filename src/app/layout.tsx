@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Inter, DM_Mono } from "next/font/google";
+import { Cinzel, Inter, DM_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
-const playfair = Playfair_Display({ subsets: ["latin"], variable: '--font-display' });
+const cinzel = Cinzel({ subsets: ["latin"], variable: '--font-display' });
 const inter = Inter({ subsets: ["latin"], variable: '--font-sans' });
 const dmMono = DM_Mono({ weight: ["400", "500"], subsets: ["latin"], variable: '--font-mono' });
 
@@ -40,7 +40,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${playfair.variable} ${dmMono.variable} antialiased relative min-h-screen`}>
+      <body className={`${inter.variable} ${cinzel.variable} ${dmMono.variable} antialiased relative min-h-screen`}>
         {children}
         <Toaster theme="dark" richColors position="bottom-right" />
       </body>
