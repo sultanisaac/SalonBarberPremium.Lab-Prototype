@@ -77,6 +77,19 @@ export default function CheckoutClient() {
 
   const fetchRates = async () => {
     setIsLoadingRates(true);
+
+    // Mock rates for dummy address if no area_id is selected (Prototype)
+    if (!address.area_id) {
+      setTimeout(() => {
+        setRates([
+          { courier_service_code: 'DUMMY_REG', company: 'DUMMY', courier_service_name: 'Regular Delivery', price: 15000, duration: '2-3 days' },
+          { courier_service_code: 'DUMMY_FAST', company: 'DUMMY', courier_service_name: 'Express Delivery', price: 25000, duration: '1 day' }
+        ]);
+        setIsLoadingRates(false);
+      }, 500);
+      return;
+    }
+
     try {
       const res = await fetch('/api/store/shipping-rates', {
         method: 'POST',
@@ -110,7 +123,7 @@ export default function CheckoutClient() {
       if (!contact.name || !contact.email || !contact.phone) return toast.error('Please fill all contact fields');
       setStep(2);
     } else if (step === 2) {
-      if (!address.line || !address.area_id || !address.postal_code) return toast.error('Please fill all address fields');
+      if (!address.line || !address.display_area || !address.postal_code) return toast.error('Please fill all address fields');
       setStep(3);
       fetchRates();
     } else if (step === 3) {
@@ -234,7 +247,7 @@ export default function CheckoutClient() {
                         value={areaSearchQuery} 
                         onChange={e => {
                           setAreaSearchQuery(e.target.value);
-                          setAddress(prev => ({...prev, area_id: ''})); // reset selection
+                          setAddress(prev => ({...prev, area_id: '', display_area: e.target.value})); // reset selection and set display_area
                         }} 
                         className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-foreground focus:outline-none focus:border-gold/50 transition-colors" 
                         placeholder="e.g. Kebayoran Baru, Jakarta Selatan" 
@@ -282,7 +295,7 @@ export default function CheckoutClient() {
                     <textarea rows={3} value={address.line} onChange={e => setAddress({...address, line: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-foreground focus:outline-none focus:border-gold/50 transition-colors resize-none" placeholder="Jl. Jend. Sudirman No.1, RT.1/RW.1..." />
                   </label>
                 </div>
-                <button onClick={handleNextStep} disabled={!address.area_id} className="mt-8 w-full py-4 bg-gold text-background rounded-xl font-bold text-lg hover:bg-gold/90 transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                <button onClick={handleNextStep} disabled={!areaSearchQuery} className="mt-8 w-full py-4 bg-gold text-background rounded-xl font-bold text-lg hover:bg-gold/90 transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
                   Calculate Shipping
                 </button>
               </div>

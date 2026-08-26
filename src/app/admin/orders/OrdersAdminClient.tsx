@@ -16,6 +16,7 @@ import {
   Phone,
   Loader2,
   Filter,
+  Printer,
 } from "lucide-react";
 import { updateOrderStatus } from "./actions";
 import type { Order, OrderStatus } from "./actions";
@@ -267,6 +268,17 @@ export default function OrdersAdminClient({ initialOrders }: { initialOrders: Or
                           )}
                           {order.paid_at && (
                             <p className="text-muted">Paid: <span className="text-emerald-400">{formatDate(order.paid_at)}</span></p>
+                          )}
+                          {['paid', 'shipped', 'delivered'].includes(order.status) && (
+                            <a
+                              href={`/admin/orders/${order.id}/print`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-blue-400 hover:underline mt-2 pt-2 border-t border-white/5"
+                            >
+                              <Printer className="w-3.5 h-3.5" />
+                              Print Shipping Label (Resi)
+                            </a>
                           )}
                         </div>
                       </div>
