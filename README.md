@@ -1,4 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Salon Barber Premium
+
+A premium, modern web application prototype built for a high-end salon and barbershop. This project integrates a full e-commerce storefront, an online booking system, and a comprehensive administrative dashboard.
+
+## Key Features
+
+### 🛒 E-Commerce Storefront (`/store`)
+- **Product Catalog:** Browse premium grooming and salon products with detailed product modals.
+- **Cart & Checkout:** Integrated checkout flow with shipping rate calculation (Biteship) and payment processing (Xendit).
+- **Mobile-Optimized:** Swipe-to-change category navigation and smooth-scrolling menus.
+
+### 📅 Booking System (`/book`)
+- **Meet Your Stylist:** Dynamic team roster featuring specialized salon professionals.
+- **Service Selection:** Seamless scheduling flow to book appointments with preferred stylists.
+
+### ⚙️ Admin Dashboard (`/admin`)
+- **Product Management:** Full CRUD capabilities to manage store inventory, featuring a responsive 2-column grid and real-time search.
+- **Order Management:** Track and process customer orders.
+- **Database Integration:** Powered by Vercel KV for fast, edge-ready data storage.
+
+## Tech Stack
+
+- **Framework:** Next.js (App Router)
+- **Styling:** Tailwind CSS / Vanilla CSS
+- **Database:** Vercel KV (Redis)
+- **Payments:** Xendit
+- **Shipping:** Biteship
+- **Deployment:** Vercel
 
 ## Getting Started
 
@@ -16,21 +43,24 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment Variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To run this project locally, you will need to set up the following environment variables. Create a `.env.local` file in the root directory:
 
-## Learn More
+```env
+# KV Database
+KV_URL=
+KV_REST_API_URL=
+KV_REST_API_TOKEN=
+KV_REST_API_READ_ONLY_TOKEN=
 
-To learn more about Next.js, take a look at the following resources:
+# Xendit (Payments)
+XENDIT_API_KEY=
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Biteship (Shipping)
+BITESHIP_API_KEY=
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The easiest way to deploy this Next.js app is to use the [Vercel Platform](https://vercel.com/new). Check out the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
