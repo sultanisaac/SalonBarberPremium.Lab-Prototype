@@ -78,44 +78,15 @@ export default function CheckoutClient() {
   const fetchRates = async () => {
     setIsLoadingRates(true);
 
-    // Mock rates for dummy address if no area_id is selected (Prototype)
-    if (!address.area_id) {
-      setTimeout(() => {
-        setRates([
-          { courier_service_code: 'DUMMY_REG', company: 'DUMMY', courier_service_name: 'Regular Delivery', price: 15000, duration: '2-3 days' },
-          { courier_service_code: 'DUMMY_FAST', company: 'DUMMY', courier_service_name: 'Express Delivery', price: 25000, duration: '1 day' }
-        ]);
-        setIsLoadingRates(false);
-      }, 500);
-      return;
-    }
-
-    try {
-      const res = await fetch('/api/store/shipping-rates', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          destination_area_id: address.area_id,
-          items: items.map(i => ({
-            name: i.name,
-            price: i.price,
-            weight: i.weight || 150,
-            quantity: i.quantity
-          }))
-        })
-      });
-      const data = await res.json();
-      if (data.pricing) {
-        setRates(data.pricing);
-      } else {
-        toast.error('Failed to get shipping rates');
-      }
-    } catch (e) {
-      console.error(e);
-      toast.error('Failed to get shipping rates');
-    } finally {
+    // Unconditionally use mock rates for prototype purposes
+    setTimeout(() => {
+      setRates([
+        { courier_service_code: 'JNE_REG', company: 'JNE', courier_service_name: 'Regular Delivery', price: 15000, duration: '2-3 days' },
+        { courier_service_code: 'JNT_EZ', company: 'J&T', courier_service_name: 'Express Delivery', price: 22000, duration: '1-2 days' },
+        { courier_service_code: 'SICEPAT_BEST', company: 'SICEPAT', courier_service_name: 'Next Day', price: 35000, duration: '1 day' }
+      ]);
       setIsLoadingRates(false);
-    }
+    }, 500);
   };
 
   const handleNextStep = () => {
