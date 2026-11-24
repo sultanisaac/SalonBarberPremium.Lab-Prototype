@@ -1,8 +1,26 @@
+// src/components/ClientsTable.tsx
 "use client";
 
 import { useState } from "react";
-import { Search, Mail, Phone, Calendar, Clock, X } from "lucide-react";
+import {
+  Search,
+  Mail,
+  Phone,
+  Calendar as CalendarIcon,
+  Clock,
+  X,
+  User,
+  Scissors,
+  MessageSquare,
+  ExternalLink,
+  ChevronRight,
+  ShieldCheck,
+} from "lucide-react";
 import { FadeIn } from "@/components/Animations";
+import { type Booking } from "@/actions/kv";
+import { BookingModal } from "@/components/BookingModal";
+import { getWhatsAppAppointmentUrl } from "@/lib/whatsapp";
+import { formatIDR } from "@/data/servicesData";
 
 export type ClientData = {
   name: string;
@@ -10,48 +28,53 @@ export type ClientData = {
   phone: string;
   totalBookings: number;
   lastVisit: string;
+  bookings: Booking[];
 };
 
 function formatDate(dateStr: string) {
   if (!dateStr) return "N/A";
-  const parts = dateStr.split('-');
+  const parts = dateStr.split("-");
   if (parts.length !== 3) return dateStr;
-  
+
   const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-  const month = date.toLocaleDateString('en-US', { month: 'long' });
+  const month = date.toLocaleDateString("en-US", { month: "long" });
   const day = date.getDate();
   const year = date.getFullYear();
-  
+
   const s = ["th", "st", "nd", "rd"];
   const v = day % 100;
   const ordinal = s[(v - 20) % 10] || s[v] || s[0];
-  
+
   return `${month} ${day}${ordinal} ${year}`;
 }
 
 export function ClientsTable({ clients }: { clients: ClientData[] }) {
   const [search, setSearch] = useState("");
   const [selectedClient, setSelectedClient] = useState<ClientData | null>(null);
+  const [inspectBooking, setInspectBooking] = useState<Booking | null>(null);
 
-  const filteredClients = clients.filter(c => 
-    (c.name || "").toLowerCase().includes(search.toLowerCase()) || 
-    (c.email || "").toLowerCase().includes(search.toLowerCase()) ||
-    (c.phone || "").toLowerCase().includes(search.toLowerCase())
+  const filteredClients = clients.filter(
+    (c) =>
+      (c.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (c.email || "").toLowerCase().includes(search.toLowerCase()) ||
+      (c.phone || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (
     <>
+      {/* Search Bar */}
       <div className="mb-8 flex items-center gap-2 glass-card px-4 py-3 w-full md:w-96 transition-all focus-within:ring-1 focus-within:ring-gold/50 shadow-lg">
         <Search className="w-5 h-5 text-gold shrink-0" />
-        <input 
-          type="text" 
-          placeholder="Search by name, email, or phone..." 
+        <input
+          type="text"
+          placeholder="Search by name, email, or phone..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="text-sm outline-none bg-transparent w-full placeholder:text-muted/70 text-foreground"
         />
       </div>
 
+      {/* Clients Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
         {filteredClients.length === 0 ? (
           <div className="col-span-full p-12 text-center text-muted glass-card">
@@ -60,17 +83,21 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
         ) : (
           filteredClients.map((client, idx) => (
             <FadeIn key={client.email} delay={idx * 0.05} className="h-full">
-              <div 
+              <div
                 onClick={() => setSelectedClient(client)}
                 className="glass-card p-4 md:p-6 h-full flex flex-col justify-between cursor-pointer hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:border-gold/30 transition-all group"
               >
                 <div>
-                  <h3 className="text-lg md:text-xl font-display text-gold group-hover:text-gold-light transition-colors mb-1 truncate">{client.name}</h3>
+                  <h3 className="text-lg md:text-xl font-display text-gold group-hover:text-gold-light transition-colors mb-1 truncate">
+                    {client.name}
+                  </h3>
                   <div className="text-xs md:text-sm text-muted font-mono truncate">{client.email}</div>
                 </div>
-                
+
                 <div className="mt-4 md:mt-6 pt-3 md:pt-4 border-t border-white/10 flex items-center justify-between">
-                  <div className="text-[10px] md:text-xs text-muted uppercase tracking-wider font-mono">Bookings</div>
+                  <div className="text-[10px] md:text-xs text-muted uppercase tracking-wider font-mono">
+                    Bookings
+                  </div>
                   <div className="bg-white/5 text-gold font-bold px-2 py-0.5 md:px-3 md:py-1 rounded-full text-xs md:text-sm">
                     {client.totalBookings}
                   </div>
@@ -81,58 +108,178 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
         )}
       </div>
 
-      {/* Modal Style Overlay */}
+      {/* Client Profile Modal with FULL Appointment Records */}
       {selectedClient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
-            onClick={() => setSelectedClient(null)} 
+          <div
+            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            onClick={() => setSelectedClient(null)}
           />
-          <FadeIn className="glass-card relative z-10 w-full max-w-md p-8 border border-gold/20 shadow-2xl">
-            <button 
+
+          <div className="relative z-10 w-full max-w-xl bg-[#121214] border border-gold/30 shadow-[0_20px_60px_rgba(0,0,0,0.95)] rounded-2xl p-6 md:p-7 max-h-[90vh] overflow-y-auto flex flex-col animate-in fade-in zoom-in-95 duration-200">
+            {/* Close Button */}
+            <button
               onClick={() => setSelectedClient(null)}
-              className="absolute top-4 right-4 p-2 text-muted hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-all"
+              className="absolute top-4 right-4 p-2 text-muted hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-all cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
-            
-            <div className="w-16 h-16 bg-gradient-to-br from-gold/20 to-gold/5 border border-gold/30 rounded-full flex items-center justify-center mb-6">
-              <span className="text-2xl font-display text-gold uppercase">
-                {selectedClient.name.charAt(0)}
-              </span>
-            </div>
-            
-            <h2 className="text-2xl font-display text-white mb-6">{selectedClient.name}</h2>
-            
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 text-muted">
-                <Mail className="w-5 h-5 text-gold/70 shrink-0" />
-                <span className="text-sm">{selectedClient.email}</span>
+
+            {/* Profile Header */}
+            <div className="flex items-center gap-4 pb-5 mb-5 border-b border-white/10">
+              <div className="w-14 h-14 bg-gradient-to-br from-gold/25 to-gold/5 border border-gold/40 rounded-full flex items-center justify-center shrink-0">
+                <span className="text-2xl font-display text-gold font-bold uppercase">
+                  {selectedClient.name.charAt(0)}
+                </span>
               </div>
-              <div className="flex items-center gap-3 text-muted">
-                <Phone className="w-5 h-5 text-gold/70 shrink-0" />
-                <span className="text-sm">{selectedClient.phone}</span>
-              </div>
-              <div className="flex items-center gap-3 text-muted">
-                <Calendar className="w-5 h-5 text-gold/70 shrink-0" />
-                <span className="text-sm">Total Bookings: <strong className="text-gold">{selectedClient.totalBookings}</strong></span>
-              </div>
-              <div className="flex items-center gap-3 text-muted">
-                <Clock className="w-5 h-5 text-gold/70 shrink-0" />
-                <span className="text-sm">Last Visit: <strong className="text-white">{formatDate(selectedClient.lastVisit)}</strong></span>
+              <div className="flex flex-col">
+                <h2 className="text-2xl font-display text-white font-bold">{selectedClient.name}</h2>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted mt-1 font-mono">
+                  <span className="flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-gold/70" />
+                    <span>{selectedClient.email}</span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-gold/70" />
+                    <span>{selectedClient.phone}</span>
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="mt-8 pt-6 border-t border-white/10">
-              <button 
+            {/* Quick Metrics */}
+            <div className="grid grid-cols-2 gap-3 mb-6">
+              <div className="p-3 rounded-xl bg-white/5 border border-white/5">
+                <span className="text-[10px] font-mono text-muted uppercase block">Total Reservations</span>
+                <span className="text-lg font-display text-gold font-bold">
+                  {selectedClient.totalBookings} {selectedClient.totalBookings === 1 ? "Visit" : "Visits"}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-white/5 border border-white/5">
+                <span className="text-[10px] font-mono text-muted uppercase block">Last Recorded Visit</span>
+                <span className="text-xs text-foreground font-medium block mt-1">
+                  {formatDate(selectedClient.lastVisit)}
+                </span>
+              </div>
+            </div>
+
+            {/* FULL APPOINTMENT HISTORY RECORDS SECTION */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-display font-bold text-gold uppercase tracking-wider flex items-center gap-2">
+                  <Scissors className="w-4 h-4" />
+                  <span>All Appointment Records ({selectedClient.bookings?.length || 0})</span>
+                </h3>
+                <span className="text-[11px] font-mono text-muted">Newest First</span>
+              </div>
+
+              <div className="flex flex-col gap-2.5 max-h-72 overflow-y-auto pr-1">
+                {(!selectedClient.bookings || selectedClient.bookings.length === 0) ? (
+                  <p className="text-xs text-muted text-center py-6">No historical records available.</p>
+                ) : (
+                  selectedClient.bookings.map((b) => (
+                    <div
+                      key={b.id}
+                      className="p-3.5 rounded-xl bg-[#1a1a1e] border border-white/10 hover:border-gold/30 transition flex flex-col gap-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="font-semibold text-foreground text-sm block">
+                            {b.service || b.treatment || "Service"}
+                          </span>
+                          <span className="text-[11px] font-mono text-muted flex items-center gap-1.5 mt-0.5">
+                            <Clock className="w-3 h-3 text-gold/70" />
+                            <span>
+                              {b.date} at {b.time} WIB
+                            </span>
+                            {b.barber && <span>• Specialist: {b.barber}</span>}
+                          </span>
+                        </div>
+
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider shrink-0 ${
+                            b.status === "confirmed"
+                              ? "bg-green-500/15 text-green-400 border border-green-500/30"
+                              : b.status === "pending"
+                              ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                              : "bg-red-500/15 text-red-400 border border-red-500/30"
+                          }`}
+                        >
+                          {b.status}
+                        </span>
+                      </div>
+
+                      {b.moreInfo && (
+                        <p className="text-[11px] text-foreground/80 bg-white/5 p-2 rounded-lg border border-white/5 italic">
+                          Notes: {b.moreInfo}
+                        </p>
+                      )}
+
+                      {b.cancelReason && (
+                        <p className="text-[11px] text-red-400 bg-red-500/10 p-2 rounded-lg border border-red-500/20">
+                          Cancellation note: {b.cancelReason}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs">
+                        <span className="font-mono text-gold text-xs">
+                          {b.totalPrice ? formatIDR(b.totalPrice) : `#${b.id.slice(0, 8).toUpperCase()}`}
+                        </span>
+
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={getWhatsAppAppointmentUrl(
+                              b.phone,
+                              b.name,
+                              b.service || b.treatment || "Service",
+                              b.date,
+                              b.time,
+                              b.status,
+                              b.id
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-green-500/15 hover:bg-green-500/25 text-green-400 text-[11px] font-semibold transition"
+                          >
+                            <MessageSquare className="w-3 h-3" />
+                            <span>WhatsApp</span>
+                          </a>
+
+                          <button
+                            type="button"
+                            onClick={() => setInspectBooking(b)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white/5 hover:bg-gold/15 text-foreground hover:text-gold border border-white/10 text-[11px] font-medium transition cursor-pointer"
+                          >
+                            <span>Inspect</span>
+                            <ChevronRight className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Close Button Footer */}
+            <div className="mt-6 pt-4 border-t border-white/10">
+              <button
                 onClick={() => setSelectedClient(null)}
-                className="w-full py-3 bg-white/5 hover:bg-white/10 text-white rounded-md transition-colors text-sm font-medium tracking-wide uppercase"
+                className="w-full py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-lg transition-colors text-xs font-semibold tracking-wider uppercase cursor-pointer"
               >
                 Close Profile
               </button>
             </div>
-          </FadeIn>
+          </div>
         </div>
+      )}
+
+      {/* Embedded Booking Modal when inspecting an individual record */}
+      {inspectBooking && (
+        <BookingModal
+          booking={inspectBooking}
+          onClose={() => setInspectBooking(null)}
+        />
       )}
     </>
   );

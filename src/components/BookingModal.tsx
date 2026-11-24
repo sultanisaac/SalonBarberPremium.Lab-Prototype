@@ -1,190 +1,355 @@
+// src/components/BookingModal.tsx
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { type Booking } from "@/actions/kv";
 import { updateStatusAction, deleteBookingAction } from "@/actions/booking";
-import { X } from "lucide-react";
+import {
+  X,
+  MessageSquare,
+  Calendar as CalendarIcon,
+  ExternalLink,
+  CalendarPlus,
+  Download,
+  Clock,
+  User,
+  Phone,
+  Mail,
+  Scissors,
+  ChevronRight,
+} from "lucide-react";
+import { getWhatsAppAppointmentUrl } from "@/lib/whatsapp";
+import { getGoogleCalendarUrl, downloadIcsCalendar } from "@/lib/calendarSync";
+import { toast } from "sonner";
+import { BRAND_CONFIG } from "@/config/brand";
 
-export function BookingModal({ booking, onClose }: { booking: Booking | null; onClose: () => void }) {
+export function BookingModal({
+  booking,
+  onClose,
+}: {
+  booking: Booking | null;
+  onClose: () => void;
+}) {
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSyncMenu, setShowSyncMenu] = useState(false);
 
   if (!booking) return null;
+
+  const code = `#${booking.id.slice(0, 8).toUpperCase()}`;
 
   const handleStatusChange = async (status: Booking["status"]) => {
     setIsSubmitting(true);
     try {
-      await updateStatusAction(booking.id, status, status === "declined" || status === "cancelled" ? reason : undefined);
-      
-      // trigger email notification API
-      fetch("/api/notify", { 
-        method: "POST", 
-        body: JSON.stringify({ type: "status_update", data: { ...booking, status, cancelReason: reason } }) 
+      await updateStatusAction(
+        booking.id,
+        status,
+        status === "declined" || status === "cancelled" ? reason : undefined
+      );
+
+      // Trigger email notification API
+      fetch("/api/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "status_update",
+          data: { ...booking, status, cancelReason: reason },
+        }),
       }).catch(() => {});
-      
+
+      toast.success(`Appointment marked as ${status.toUpperCase()}`);
       onClose();
     } catch (error) {
       console.error(error);
-      alert("Failed to update status");
+      toast.error("Failed to update status");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async () => {
-    if (confirm("Are you sure you want to completely delete this booking?")) {
+    if (confirm("Are you sure you want to completely delete this booking record?")) {
       setIsSubmitting(true);
       try {
         await deleteBookingAction(booking.id);
+        toast.info("Booking record deleted");
         onClose();
       } catch (error) {
         console.error(error);
-        alert("Failed to delete booking");
+        toast.error("Failed to delete booking");
       } finally {
         setIsSubmitting(false);
       }
     }
   };
 
+  const handleDownloadIcs = () => {
+    downloadIcsCalendar({
+      title: `${BRAND_CONFIG.name}: ${booking.service || booking.treatment}`,
+      treatment: booking.service || booking.treatment || "Service",
+      patientName: booking.name,
+      date: booking.date,
+      time: booking.time,
+      bookingId: booking.id,
+      durationMinutes: booking.durationMinutes || 60,
+    });
+    toast.success("Downloaded Apple / Outlook .ics calendar file!");
+    setShowSyncMenu(false);
+  };
+
+  const googleUrl = getGoogleCalendarUrl({
+    treatment: booking.service || booking.treatment || "Service",
+    patientName: booking.name,
+    date: booking.date,
+    time: booking.time,
+    bookingId: booking.id,
+    durationMinutes: booking.durationMinutes || 60,
+  });
+
   return (
     <AnimatePresence>
-      <motion.div 
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
       >
         <div className="absolute inset-0 cursor-pointer" onClick={onClose} />
-        <motion.div 
-          initial={{ scale: 0.95, opacity: 0 }} 
-          animate={{ scale: 1, opacity: 1 }} 
+        <motion.div
+          initial={{ scale: 0.95, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="relative w-full max-w-md glass-card border border-gold/20 shadow-2xl max-h-[90vh] overflow-y-auto p-5 md:p-6 flex flex-col"
+          transition={{ duration: 0.18 }}
+          className="relative w-full max-w-md bg-[#121214] border border-gold/30 shadow-[0_20px_60px_rgba(0,0,0,0.9)] rounded-2xl max-h-[88vh] overflow-y-auto p-5 flex flex-col"
         >
-          <div className="flex justify-between items-start mb-4">
-            <h2 className="font-display text-2xl text-gold">Booking Details</h2>
-            <button 
+          {/* Header */}
+          <div className="flex justify-between items-center pb-3 mb-3 border-b border-white/10">
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-xl text-gold font-bold">Booking Details</h2>
+              <span className="font-mono text-xs text-muted font-bold">{code}</span>
+            </div>
+            <button
               onClick={onClose}
-              className="p-2 text-muted hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-all"
+              className="p-1.5 text-muted hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-all cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="flex flex-col gap-4 flex-grow">
-            <div>
-              <p className="text-xs font-mono text-muted uppercase mb-1">Status</p>
-              <span className={`inline-block px-3 py-1 text-xs font-medium uppercase tracking-wider rounded-sm ${
-                booking.status === 'confirmed' ? 'bg-green-500/20 text-green-400' :
-                booking.status === 'pending' ? 'bg-amber-500/20 text-amber-400' :
-                'bg-red-500/20 text-red-400'
-              }`}>
-                {booking.status}
+          <div className="flex flex-col gap-3.5 flex-grow text-xs">
+            {/* Status & Timing Bar */}
+            <div className="p-3 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-mono text-muted uppercase block">Status</span>
+                <span
+                  className={`inline-block px-2 py-0.5 mt-0.5 text-[11px] font-semibold uppercase tracking-wider rounded ${
+                    booking.status === "confirmed"
+                      ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                      : booking.status === "pending"
+                      ? "bg-amber-500/20 text-amber-400 border border-amber-500/30"
+                      : "bg-red-500/20 text-red-400 border border-red-500/30"
+                  }`}
+                >
+                  {booking.status}
+                </span>
+              </div>
+
+              <div className="text-right">
+                <span className="text-[10px] font-mono text-muted uppercase block">Schedule</span>
+                <span className="font-mono text-foreground font-medium text-xs">
+                  {booking.date} at {booking.time} WIB
+                </span>
+              </div>
+            </div>
+
+            {/* Client Info Grid */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="p-2.5 rounded-lg bg-white/5 border border-white/5">
+                <span className="text-[10px] font-mono text-muted uppercase block mb-0.5">Client</span>
+                <span className="text-foreground font-semibold text-sm truncate block">{booking.name}</span>
+              </div>
+
+              <div className="p-2.5 rounded-lg bg-white/5 border border-white/5">
+                <span className="text-[10px] font-mono text-muted uppercase block mb-0.5">Barber</span>
+                <span className="text-foreground font-medium text-xs truncate block">{booking.barber || "Any"}</span>
+              </div>
+            </div>
+
+            {/* Service */}
+            <div className="p-2.5 rounded-lg bg-white/5 border border-white/5">
+              <span className="text-[10px] font-mono text-muted uppercase block mb-0.5">Service</span>
+              <span className="text-foreground font-semibold text-xs leading-snug block">
+                {booking.service || booking.treatment}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            {/* Contact Row */}
+            <div className="p-2.5 rounded-lg bg-white/5 border border-white/5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-mono text-muted uppercase mb-1">Date</p>
-                <p className="text-foreground">{booking.date}</p>
+                <span className="text-[10px] font-mono text-muted uppercase block mb-0.5">Contact</span>
+                <span className="text-foreground font-mono text-xs block">{booking.phone}</span>
+                <span className="text-muted text-[11px] truncate block max-w-[200px]">{booking.email}</span>
               </div>
-              <div>
-                <p className="text-xs font-mono text-muted uppercase mb-1">Time</p>
-                <p className="text-foreground">{booking.time}</p>
-              </div>
+
+              <a
+                href={getWhatsAppAppointmentUrl(
+                  booking.phone,
+                  booking.name,
+                  booking.service || booking.treatment || "Service",
+                  booking.date,
+                  booking.time,
+                  booking.status,
+                  booking.id
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-500/15 hover:bg-green-500/25 text-green-400 border border-green-500/30 text-xs font-semibold transition shrink-0"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>WhatsApp</span>
+              </a>
             </div>
 
-            <div>
-              <p className="text-xs font-mono text-muted uppercase mb-1">Client Name</p>
-              <p className="text-foreground">{booking.name}</p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3">
-              <div>
-                <p className="text-xs font-mono text-muted uppercase mb-1">Phone</p>
-                <p className="text-foreground">{booking.phone}</p>
-              </div>
-              <div>
-                <p className="text-xs font-mono text-muted uppercase mb-1">Email</p>
-                <p className="text-foreground break-all">{booking.email}</p>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-mono text-muted uppercase mb-1">Service</p>
-              <p className="text-foreground font-medium">{booking.service}</p>
-            </div>
-            
-            <div>
-              <p className="text-xs font-mono text-muted uppercase mb-1">Preferred Barber</p>
-              <p className="text-foreground">{booking.barber || 'Any'}</p>
-            </div>
-
+            {/* Notes or Reason */}
             {booking.moreInfo && (
-              <div>
-                <p className="text-xs font-mono text-muted uppercase mb-1">Notes</p>
-                <p className="text-foreground/80 text-sm bg-white/5 p-3 rounded-md">{booking.moreInfo}</p>
+              <div className="p-2.5 rounded-lg bg-white/5 border border-white/5">
+                <span className="text-[10px] font-mono text-muted uppercase block mb-0.5">Client Notes</span>
+                <p className="text-foreground/80 text-xs">{booking.moreInfo}</p>
               </div>
             )}
-            
+
             {booking.cancelReason && (
-              <div>
-                <p className="text-xs font-mono text-red-400/80 uppercase mb-1">Reason for {booking.status}</p>
-                <p className="text-red-400 text-sm bg-red-400/10 p-3 rounded-md">{booking.cancelReason}</p>
+              <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400">
+                <span className="text-[10px] font-mono uppercase block mb-0.5">
+                  Reason for {booking.status}
+                </span>
+                <p className="text-xs">{booking.cancelReason}</p>
               </div>
             )}
+
+            {/* QUICK ACTIONS ROW: View Live Page, Admin Calendar, Sync Calendar */}
+            <div className="pt-2 border-t border-white/10">
+              <span className="text-[10px] font-mono text-muted uppercase tracking-wider block mb-2">
+                Quick Actions
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {/* 1. View Live Page */}
+                <a
+                  href={`/appointment/${booking.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 hover:border-gold/30 text-center flex flex-col items-center justify-center gap-1 text-[11px] text-foreground transition group"
+                  title="Open customer live tracking page"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-gold group-hover:scale-110 transition-transform" />
+                  <span>Live Page</span>
+                </a>
+
+                {/* 2. Admin Calendar */}
+                <Link
+                  href={`/admin/calendar?date=${booking.date}&id=${booking.id}`}
+                  onClick={onClose}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 hover:border-gold/30 text-center flex flex-col items-center justify-center gap-1 text-[11px] text-foreground transition group"
+                  title="Open calendar for this date"
+                >
+                  <CalendarIcon className="w-3.5 h-3.5 text-gold group-hover:scale-110 transition-transform" />
+                  <span>Admin Cal</span>
+                </Link>
+
+                {/* 3. Sync Calendar */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowSyncMenu(!showSyncMenu)}
+                    className="w-full h-full p-2 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 hover:border-gold/30 text-center flex flex-col items-center justify-center gap-1 text-[11px] text-foreground transition group cursor-pointer"
+                    title="Export / sync to calendar"
+                  >
+                    <CalendarPlus className="w-3.5 h-3.5 text-gold group-hover:scale-110 transition-transform" />
+                    <span>Sync Cal</span>
+                  </button>
+
+                  {showSyncMenu && (
+                    <div className="absolute bottom-full right-0 mb-2 w-44 bg-[#1a1a1e] border border-white/15 rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-xs">
+                      <a
+                        href={googleUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setShowSyncMenu(false)}
+                        className="px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-foreground flex items-center gap-2 transition"
+                      >
+                        <CalendarIcon className="w-3.5 h-3.5 text-gold" />
+                        <span>Google Calendar</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleDownloadIcs}
+                        className="px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-foreground flex items-center gap-2 transition text-left cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5 text-gold" />
+                        <span>Download .ICS</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="pt-6 mt-6 border-t border-white/10 flex flex-col gap-3">
+          {/* Status Controls */}
+          <div className="pt-3.5 mt-3.5 border-t border-white/10 flex flex-col gap-2">
             {booking.status === "pending" && (
               <>
-                <button 
+                <button
                   disabled={isSubmitting}
-                  onClick={() => handleStatusChange("confirmed")} 
-                  className="w-full py-2.5 bg-gold text-background font-medium hover:bg-gold/90 transition-colors"
+                  onClick={() => handleStatusChange("confirmed")}
+                  className="w-full py-2.5 bg-gold text-background rounded-lg font-bold text-xs hover:bg-gold/90 transition-colors shadow cursor-pointer"
                 >
                   Confirm Appointment
                 </button>
-                
-                <div className="space-y-2">
-                  <textarea 
-                    value={reason} onChange={e => setReason(e.target.value)}
+
+                <div className="space-y-1.5">
+                  <textarea
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
                     placeholder="Reason for declining (optional)"
-                    className="w-full bg-background/50 border border-white/10 px-3 py-2 text-sm text-foreground focus:outline-none focus:border-gold transition-colors resize-none"
+                    className="w-full bg-background/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-gold transition-colors resize-none"
                     rows={2}
                   />
-                  <button 
+                  <button
                     disabled={isSubmitting}
-                    onClick={() => handleStatusChange("declined")} 
-                    className="w-full py-2.5 border border-red-500/50 text-red-400 font-medium hover:bg-red-500/10 transition-colors"
+                    onClick={() => handleStatusChange("declined")}
+                    className="w-full py-2 border border-red-500/50 rounded-lg text-red-400 text-xs font-semibold hover:bg-red-500/10 transition-colors cursor-pointer"
                   >
                     Decline Request
                   </button>
                 </div>
               </>
             )}
-            
+
             {booking.status === "confirmed" && (
-              <div className="space-y-2">
-                <textarea 
-                  value={reason} onChange={e => setReason(e.target.value)}
+              <div className="space-y-1.5">
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
                   placeholder="Reason for cancellation (optional)"
-                  className="w-full bg-background/50 border border-white/10 px-3 py-2 text-sm text-foreground focus:outline-none focus:border-gold transition-colors resize-none"
+                  className="w-full bg-background/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-gold transition-colors resize-none"
                   rows={2}
                 />
-                <button 
+                <button
                   disabled={isSubmitting}
-                  onClick={() => handleStatusChange("cancelled")} 
-                  className="w-full py-2.5 border border-red-500/50 text-red-400 font-medium hover:bg-red-500/10 transition-colors"
+                  onClick={() => handleStatusChange("cancelled")}
+                  className="w-full py-2 border border-red-500/50 rounded-lg text-red-400 text-xs font-semibold hover:bg-red-500/10 transition-colors cursor-pointer"
                 >
                   Cancel Appointment
                 </button>
               </div>
             )}
-            
-            <button 
+
+            <button
               disabled={isSubmitting}
               onClick={handleDelete}
-              className="w-full py-2.5 text-muted text-sm hover:text-red-400 underline transition-colors mt-2"
+              className="w-full py-1.5 text-muted text-xs hover:text-red-400 transition-colors text-center cursor-pointer"
             >
               Delete record completely
             </button>

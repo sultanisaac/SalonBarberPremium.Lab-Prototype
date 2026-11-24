@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { Cinzel, Inter, DM_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import { BRAND_CONFIG } from "@/config/brand";
 import "./globals.css";
 const cinzel = Cinzel({ subsets: ["latin"], variable: '--font-display' });
 const inter = Inter({ subsets: ["latin"], variable: '--font-sans' });
 const dmMono = DM_Mono({ weight: ["400", "500"], subsets: ["latin"], variable: '--font-mono' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(BRAND_CONFIG.appUrl),
   title: "SBPlab | Salon Barber Premium",
   description: "Where Craft Meets Precision. Premium grooming experience tailored for you.",
   openGraph: {

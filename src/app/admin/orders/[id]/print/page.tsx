@@ -2,8 +2,9 @@ import { getOrderById } from "../../actions";
 import { notFound } from "next/navigation";
 import { format } from "date-fns";
 
-export default async function PrintResiPage({ params }: { params: { id: string } }) {
-  const order = await getOrderById(params.id);
+export default async function PrintResiPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const order = await getOrderById(id);
 
   if (!order) {
     notFound();

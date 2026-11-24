@@ -5,8 +5,8 @@ import { notFound } from 'next/navigation';
 
 export const revalidate = 0;
 
-export default async function SuccessPage({ searchParams }: { searchParams: { order_id?: string } }) {
-  const orderId = searchParams.order_id;
+export default async function SuccessPage({ searchParams }: { searchParams: Promise<{ order_id?: string }> }) {
+  const { order_id: orderId } = await searchParams;
   
   if (!orderId) {
     return notFound();

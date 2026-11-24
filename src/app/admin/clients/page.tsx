@@ -1,16 +1,26 @@
-export const dynamic = 'force-dynamic';
+// src/app/admin/clients/page.tsx
+export const dynamic = "force-dynamic";
 
-import { fetchAllBookings } from "@/actions/booking";
-import { ClientsTable } from "@/components/ClientsTable";
+import { fetchAllBookings, type Booking } from "@/actions/booking";
+import { ClientsTable, type ClientData } from "@/components/ClientsTable";
 
 export default async function ClientsPage() {
   const bookings = await fetchAllBookings();
-  
-  // Deduplicate clients by email, using the most recently created booking for profile info
-  const clientsMap = new Map();
-  
+
+  type ClientEntry = {
+    name: string;
+    email: string;
+    phone: string;
+    totalBookings: number;
+    lastVisit: string;
+    _latestCreatedAt: number;
+    _latestAppointmentTime: number;
+    bookings: Booking[];
+  };
+
+  const clientsMap = new Map<string, ClientEntry>();
+
   for (const b of bookings) {
-    // Extract creation timestamp from id (which starts with Date.now())
     const createdAt = parseInt(b.id.substring(0, 13)) || 0;
     const appointmentTime = new Date(b.date).getTime();
 
@@ -22,40 +32,46 @@ export default async function ClientsPage() {
         totalBookings: 1,
         lastVisit: b.date,
         _latestCreatedAt: createdAt,
-        _latestAppointmentTime: appointmentTime
+        _latestAppointmentTime: appointmentTime,
+        bookings: [b],
       });
     } else {
-      const client = clientsMap.get(b.email);
+      const client = clientsMap.get(b.email)!;
       client.totalBookings += 1;
-      
-      // If this booking is newer (created later), update name and phone
+      client.bookings.push(b);
+
       if (createdAt > client._latestCreatedAt) {
         client.name = b.name;
         client.phone = b.phone;
         client._latestCreatedAt = createdAt;
       }
 
-      // If this booking's appointment date is further in the future/more recent, update lastVisit
       if (appointmentTime > client._latestAppointmentTime) {
         client.lastVisit = b.date;
         client._latestAppointmentTime = appointmentTime;
       }
     }
   }
-  
-  const clients = Array.from(clientsMap.values()).map(c => ({
+
+  // Sort each client's bookings by newest date first
+  const clients: ClientData[] = Array.from(clientsMap.values()).map((c) => ({
     name: c.name,
     email: c.email,
     phone: c.phone,
     totalBookings: c.totalBookings,
-    lastVisit: c.lastVisit
+    lastVisit: c.lastVisit,
+    bookings: c.bookings.sort(
+      (a, b) => new Date(`${b.date}T${b.time}`).getTime() - new Date(`${a.date}T${a.time}`).getTime()
+    ),
   }));
 
   return (
     <div className="max-w-6xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-display text-gold mb-2">Clients</h1>
-        <p className="text-muted">Client directory and history.</p>
+        <h1 className="text-3xl font-display text-gold mb-2">Clients Directory</h1>
+        <p className="text-muted text-sm">
+          Browse customer profiles and access their complete appointment records.
+        </p>
       </div>
 
       <ClientsTable clients={clients} />

@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { format, startOfWeek, addDays, isSameDay, parseISO, startOfMonth, endOfMonth, endOfWeek, addMonths } from "date-fns";
-import { ChevronLeft, ChevronRight, Filter } from "lucide-react";
+import { ChevronLeft, ChevronRight, Filter, Plus } from "lucide-react";
 import { type Booking } from "@/actions/kv";
 import { BookingModal } from "./BookingModal";
+import { CreateAppointmentModal } from "./CreateAppointmentModal";
 import { cn } from "@/lib/utils";
 import { AnimatePresence } from "framer-motion";
 
@@ -13,13 +15,52 @@ interface CalendarProps {
 }
 
 export default function Calendar({ initialBookings }: CalendarProps) {
+  const searchParams = useSearchParams();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>(initialBookings);
+
+  // Appointment creation modal state
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createDate, setCreateDate] = useState<string | undefined>();
+  const [createTime, setCreateTime] = useState<string | undefined>();
+
+  useEffect(() => {
+    setBookings(initialBookings);
+  }, [initialBookings]);
 
   const [viewMode, setViewMode] = useState<"daily" | "weekly" | "monthly">("weekly");
   const [filterMode, setFilterMode] = useState<"all" | "pending" | "confirmed" | "declined">("all");
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const filterDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Deep-link handler: inspect ?date=YYYY-MM-DD&id=...
+  useEffect(() => {
+    const dateParam = searchParams.get("date");
+    if (dateParam) {
+      try {
+        const parsed = parseISO(dateParam);
+        if (!isNaN(parsed.getTime())) {
+          setCurrentDate(parsed);
+          if (window.innerWidth < 768) {
+            setViewMode("daily");
+          } else {
+            setViewMode("weekly");
+          }
+        }
+      } catch {
+        // Ignore date parse error
+      }
+    }
+
+    const idParam = searchParams.get("id");
+    if (idParam) {
+      const target = initialBookings.find((b) => b.id === idParam);
+      if (target) {
+        setSelectedBooking(target);
+      }
+    }
+  }, [searchParams, initialBookings]);
 
   // Set initial view mode based on screen size and listen for resizes
   useEffect(() => {
@@ -48,7 +89,7 @@ export default function Calendar({ initialBookings }: CalendarProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredBookings = initialBookings.filter(b => {
+  const filteredBookings = bookings.filter(b => {
     if (filterMode === "all") return true;
     return b.status === filterMode;
   });
@@ -60,8 +101,9 @@ export default function Calendar({ initialBookings }: CalendarProps) {
   const getBookingsForDateTime = (date: Date, timeStr: string) => {
     return filteredBookings.filter(b => {
       const bDate = parseISO(b.date);
-      const hour = timeStr.split(":")[0];
-      return isSameDay(bDate, date) && b.time.startsWith(hour);
+      const bHour = parseInt(b.time.split(":")[0], 10);
+      const slotHour = parseInt(timeStr.split(":")[0], 10);
+      return isSameDay(bDate, date) && bHour === slotHour;
     });
   };
 
@@ -135,6 +177,21 @@ export default function Calendar({ initialBookings }: CalendarProps) {
           </div>
           
           <div className="flex flex-wrap items-center gap-2 md:gap-4">
+            {/* Add Appointment Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setCreateDate(format(currentDate, "yyyy-MM-dd"));
+                setCreateTime("10:00");
+                setIsCreateOpen(true);
+              }}
+              className="px-3.5 py-1.5 rounded-lg bg-gold text-background text-xs font-bold hover:bg-gold/90 active:scale-95 transition shadow flex items-center gap-1.5 cursor-pointer shrink-0"
+              title="Create new appointment"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Appointment</span>
+            </button>
+
             <div className="hidden md:flex items-center bg-white/5 rounded-lg p-1 border border-white/10 shrink-0">
               <button 
                 onClick={() => setViewMode("daily")}
@@ -244,9 +301,23 @@ export default function Calendar({ initialBookings }: CalendarProps) {
                   <h3 className="font-display text-lg md:text-xl font-bold text-gold">
                     {isSameDay(currentDate, new Date()) ? "Today's Schedule" : format(currentDate, "MMMM d, yyyy")}
                   </h3>
-                  <span className="text-xs font-semibold text-muted bg-white/5 border border-white/10 px-2.5 py-1 rounded-sm">
-                    {filteredBookings.filter(b => isSameDay(parseISO(b.date), currentDate)).length} Appointments
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-muted bg-white/5 border border-white/10 px-2.5 py-1 rounded-sm">
+                      {filteredBookings.filter(b => isSameDay(parseISO(b.date), currentDate)).length} Appointments
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateDate(format(currentDate, "yyyy-MM-dd"));
+                        setCreateTime("10:00");
+                        setIsCreateOpen(true);
+                      }}
+                      className="px-2.5 py-1 rounded-sm bg-gold/15 hover:bg-gold/25 text-gold border border-gold/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
                 </div>
                 
                 <div className="space-y-3 pb-8">
@@ -306,7 +377,19 @@ export default function Calendar({ initialBookings }: CalendarProps) {
                         <span className="text-xl">📅</span>
                       </div>
                       <p className="text-muted font-medium">No appointments for this date</p>
-                      <p className="text-muted/60 text-xs mt-1">Select another day to view schedule</p>
+                      <p className="text-muted/60 text-xs mt-1">Select another day or schedule an appointment below</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCreateDate(format(currentDate, "yyyy-MM-dd"));
+                          setCreateTime("10:00");
+                          setIsCreateOpen(true);
+                        }}
+                        className="mt-4 px-4 py-2 rounded-lg bg-gold text-background text-xs font-bold hover:bg-gold/90 transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Schedule Appointment for this Day</span>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -344,13 +427,13 @@ export default function Calendar({ initialBookings }: CalendarProps) {
                       const cellBookings = getBookingsForDateTime(day, time);
                       
                       return (
-                        <div key={j} className="border-r border-white/10 relative min-h-[80px] p-1.5 transition-colors group-hover:bg-white/5">
+                        <div key={j} className="border-r border-white/10 relative min-h-[80px] p-1.5 transition-colors group/cell hover:bg-white/[0.04]">
                           {cellBookings.map((booking) => (
                             <button
                               key={booking.id}
                               onClick={() => setSelectedBooking(booking)}
                               className={cn(
-                                "w-full text-left p-2.5 rounded-sm mb-1.5 transition-all hover:scale-[1.02] hover:-translate-y-0.5 hover:shadow-md border",
+                                "w-full text-left p-2.5 rounded-sm mb-1.5 transition-all hover:scale-[1.02] hover:-translate-y-0.5 hover:shadow-md border cursor-pointer",
                                 booking.status === "pending" ? "bg-amber-500/10 border-amber-500/20" :
                                 booking.status === "confirmed" ? "bg-green-500/10 border-green-500/20" :
                                 "bg-red-500/10 border-red-500/20"
@@ -364,9 +447,24 @@ export default function Calendar({ initialBookings }: CalendarProps) {
                               )}>
                                 {booking.time} - {booking.name}
                               </p>
-                              <p className="text-[10px] text-foreground/70 truncate mt-0.5">{booking.service}</p>
+                              <p className="text-[10px] text-foreground/70 truncate mt-0.5">{booking.service || booking.treatment}</p>
                             </button>
                           ))}
+
+                          {cellBookings.length === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCreateDate(format(day, "yyyy-MM-dd"));
+                                setCreateTime(time);
+                                setIsCreateOpen(true);
+                              }}
+                              className="w-full h-full min-h-[60px] flex items-center justify-center opacity-0 group-hover/cell:opacity-100 hover:!opacity-100 transition-opacity text-gold/40 hover:text-gold cursor-pointer"
+                              title={`Schedule on ${format(day, "yyyy-MM-dd")} at ${time}`}
+                            >
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       );
                     })}
@@ -445,6 +543,16 @@ export default function Calendar({ initialBookings }: CalendarProps) {
           />
         )}
       </AnimatePresence>
+
+      <CreateAppointmentModal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onCreated={(newB) => {
+          setBookings((prev) => [newB, ...prev]);
+        }}
+        initialDate={createDate}
+        initialTime={createTime}
+      />
     </>
   );
 }

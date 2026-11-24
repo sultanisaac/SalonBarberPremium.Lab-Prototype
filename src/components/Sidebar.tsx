@@ -1,8 +1,10 @@
+// src/components/Sidebar.tsx
 "use client";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, Users, LogOut, Globe, Calendar as CalendarIcon, Bell, ShoppingBag, Package } from 'lucide-react';
+import { CalendarDays, Users, LogOut, Globe, Calendar as CalendarIcon, Bell, ShoppingBag, Package, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BRAND_CONFIG } from '@/config/brand';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -14,10 +16,12 @@ export function Sidebar() {
     { name: "Clients", href: "/admin/clients", icon: Users },
     { name: "Products", href: "/admin/products", icon: ShoppingBag },
     { name: "Orders", href: "/admin/orders", icon: Package },
+    { name: "Settings", href: "/admin/settings", icon: Settings },
   ];
 
   const handleLogout = () => {
     localStorage.removeItem("admin_auth");
+    sessionStorage.removeItem("admin_authenticated");
     window.location.reload();
   };
 
@@ -27,13 +31,13 @@ export function Sidebar() {
         <Link href="/" className="inline-flex items-center gap-2 mb-2">
           <img src="/Logo/sbp-logo.png" alt="SBP Logo" className="h-8 w-auto object-contain" />
           <span className="text-[9px] uppercase font-mono tracking-wider bg-white/10 border border-white/20 text-white/70 px-2 py-0.5 rounded-full whitespace-nowrap">
-            Prototype
+            {BRAND_CONFIG.shortName}
           </span>
         </Link>
-        <p className="text-xs text-muted font-mono uppercase tracking-wider">Admin Panel</p>
+        <p className="text-xs text-muted font-mono uppercase tracking-wider">Management Portal</p>
       </div>
       
-      <nav className="p-4 flex flex-col gap-2">
+      <nav className="p-4 flex flex-col gap-2 flex-grow">
         {links.map(l => {
           const isActive = pathname === l.href;
           const Icon = l.icon;
@@ -42,11 +46,11 @@ export function Sidebar() {
               key={l.href} 
               href={l.href} 
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-lg transition-colors font-medium",
-                isActive ? "bg-gold/10 text-gold" : "text-muted hover:text-foreground hover:bg-white/5"
+                "flex items-center gap-3 px-4 py-3 rounded-lg transition-colors font-medium text-sm",
+                isActive ? "bg-gold/10 text-gold border border-gold/20" : "text-muted hover:text-foreground hover:bg-white/5"
               )}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-4 h-4" />
               {l.name}
             </Link>
           );
@@ -54,21 +58,21 @@ export function Sidebar() {
       </nav>
       
       <div className="p-4 border-t border-white/10 flex flex-col gap-2">
-        <a 
-          href="https://salonbarberpremiumlab-prototype.vercel.app/"
+        <Link 
+          href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-3 px-4 py-3 w-full text-left text-muted hover:text-foreground transition-colors font-medium rounded-lg hover:bg-white/5"
+          className="flex items-center gap-3 px-4 py-3 w-full text-left text-muted hover:text-foreground transition-colors font-medium rounded-lg hover:bg-white/5 text-sm"
         >
-          <Globe className="w-5 h-5" />
-          Website
-        </a>
+          <Globe className="w-4 h-4" />
+          Live Website
+        </Link>
         <button 
           onClick={handleLogout}
-          className="flex items-center gap-3 px-4 py-3 w-full text-left text-muted hover:text-red-400 transition-colors font-medium rounded-lg hover:bg-white/5"
+          className="flex items-center gap-3 px-4 py-3 w-full text-left text-muted hover:text-red-400 transition-colors font-medium rounded-lg hover:bg-white/5 text-sm cursor-pointer"
         >
-          <LogOut className="w-5 h-5" />
-          Logout
+          <LogOut className="w-4 h-4" />
+          Lock Portal
         </button>
       </div>
     </aside>
