@@ -1,8 +1,9 @@
 // src/components/AppointmentsTable.tsx
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { type Booking } from "@/actions/kv";
 import { updateStatusAction } from "@/actions/booking";
 import { BookingModal } from "./BookingModal";
@@ -37,6 +38,7 @@ type QuickFilterTab =
   | "cancelled";
 
 export function AppointmentsTable({ bookings: initialBookings }: { bookings: Booking[] }) {
+  const searchParams = useSearchParams();
   const [bookings, setBookings] = useState<Booking[]>(initialBookings);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [search, setSearch] = useState("");
@@ -44,6 +46,22 @@ export function AppointmentsTable({ bookings: initialBookings }: { bookings: Boo
   const [barberFilter, setBarberFilter] = useState<string>("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
+
+  // Sync bookings when server prop updates
+  useEffect(() => {
+    setBookings(initialBookings);
+  }, [initialBookings]);
+
+  // Deep-link handler: auto-open BookingModal when ?id=BOOKING_ID is present (e.g. from Notification Bell)
+  useEffect(() => {
+    const idParam = searchParams.get("id");
+    if (idParam) {
+      const target = bookings.find((b) => b.id === idParam);
+      if (target) {
+        setSelectedBooking(target);
+      }
+    }
+  }, [searchParams, bookings]);
 
   const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
 

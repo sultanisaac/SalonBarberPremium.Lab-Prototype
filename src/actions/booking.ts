@@ -372,7 +372,25 @@ export async function rescheduleBookingAction(input: {
       date: input.date,
       time: input.time,
       barber: targetBarber,
+      ...(input.enforceTwoHourWindow ? { status: "pending" } : {}),
     });
+
+    if (updated) {
+      try {
+        const baseUrl = BRAND_CONFIG.appUrl.startsWith("http")
+          ? BRAND_CONFIG.appUrl
+          : `https://${BRAND_CONFIG.appUrl}`;
+
+        fetch(`${baseUrl}/api/notify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "rescheduled",
+            data: updated,
+          }),
+        }).catch(() => {});
+      } catch {}
+    }
 
     try {
       revalidatePath("/admin/appointments");
