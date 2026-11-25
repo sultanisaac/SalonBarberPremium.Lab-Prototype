@@ -218,7 +218,7 @@ export function AdminHeader({ initialBookings = [] }: AdminHeaderProps) {
                   activePendingBookings.map((b) => (
                     <Link
                       key={b.id}
-                      href="/admin/appointments"
+                      href={`/admin/appointments?id=${b.id}`}
                       onClick={() => setShowNotifications(false)}
                       className="p-3 rounded-xl bg-[#1a1a1e] hover:bg-[#222227] border border-white/10 hover:border-gold/40 transition flex flex-col gap-1 text-xs"
                     >

@@ -6,7 +6,9 @@ import {
   sendConfirmationEmail,
   sendDeclinedEmail,
   sendCancelledEmail,
-  notifyAdminNewBooking,
+  sendRescheduledClientEmail,
+  sendOwnerRescheduleAlertEmail,
+  sendOwnerCancelAlertEmail,
 } from "@/lib/email";
 import { type Booking } from "@/actions/kv";
 
@@ -41,13 +43,23 @@ export async function POST(request: Request) {
           ]);
           break;
 
+        case "rescheduled":
+          await Promise.allSettled([
+            sendRescheduledClientEmail(data),
+            sendOwnerRescheduleAlertEmail(data),
+          ]);
+          break;
+
         case "status_update":
           if (data.status === "confirmed") {
             await sendConfirmationEmail(data);
           } else if (data.status === "declined") {
             await sendDeclinedEmail(data);
           } else if (data.status === "cancelled") {
-            await sendCancelledEmail(data);
+            await Promise.allSettled([
+              sendCancelledEmail(data),
+              sendOwnerCancelAlertEmail(data),
+            ]);
           }
           break;
 

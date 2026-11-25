@@ -3,34 +3,53 @@
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { format, startOfWeek, addDays, isSameDay, parseISO, startOfMonth, endOfMonth, endOfWeek, addMonths } from "date-fns";
-import { ChevronLeft, ChevronRight, Filter, Plus } from "lucide-react";
-import { type Booking } from "@/actions/kv";
+import { ChevronLeft, ChevronRight, Filter, Plus, Clock, Ban, User } from "lucide-react";
+import {
+  isSlotClosedByOverride,
+  isSlotClosedForBarber,
+  getBookingOccupiedHours,
+  type Booking,
+  type DayScheduleOverride,
+} from "@/actions/kv";
+import { AVAILABLE_BARBERS } from "@/data/servicesData";
 import { BookingModal } from "./BookingModal";
 import { CreateAppointmentModal } from "./CreateAppointmentModal";
+import { DayScheduleModal } from "./DayScheduleModal";
 import { cn } from "@/lib/utils";
 import { AnimatePresence } from "framer-motion";
 
 interface CalendarProps {
   initialBookings: Booking[];
+  initialOverrides?: Record<string, DayScheduleOverride>;
 }
 
-export default function Calendar({ initialBookings }: CalendarProps) {
+export default function Calendar({ initialBookings, initialOverrides = {} }: CalendarProps) {
   const searchParams = useSearchParams();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [bookings, setBookings] = useState<Booking[]>(initialBookings);
+  const [overrides, setOverrides] = useState<Record<string, DayScheduleOverride>>(initialOverrides);
 
   // Appointment creation modal state
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createDate, setCreateDate] = useState<string | undefined>();
   const [createTime, setCreateTime] = useState<string | undefined>();
 
+  // Day Schedule & Closures modal state
+  const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+  const [scheduleDate, setScheduleDate] = useState<string | undefined>();
+
   useEffect(() => {
     setBookings(initialBookings);
   }, [initialBookings]);
 
+  useEffect(() => {
+    setOverrides(initialOverrides);
+  }, [initialOverrides]);
+
   const [viewMode, setViewMode] = useState<"daily" | "weekly" | "monthly">("weekly");
   const [filterMode, setFilterMode] = useState<"all" | "pending" | "confirmed" | "declined">("all");
+  const [selectedBarberFilter, setSelectedBarberFilter] = useState<string>("all");
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const filterDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -89,9 +108,15 @@ export default function Calendar({ initialBookings }: CalendarProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredBookings = bookings.filter(b => {
-    if (filterMode === "all") return true;
-    return b.status === filterMode;
+  const filteredBookings = bookings.filter((b) => {
+    if (filterMode !== "all" && b.status !== filterMode) return false;
+    if (
+      selectedBarberFilter !== "all" &&
+      (b.barber || "Any Specialist") !== selectedBarberFilter
+    ) {
+      return false;
+    }
+    return true;
   });
 
   const startDate = startOfWeek(currentDate, { weekStartsOn: 1 });
@@ -99,11 +124,15 @@ export default function Calendar({ initialBookings }: CalendarProps) {
   const timeSlots = Array.from({ length: 13 }).map((_, i) => `${i + 9}:00`); // 9 AM to 9 PM
 
   const getBookingsForDateTime = (date: Date, timeStr: string) => {
-    return filteredBookings.filter(b => {
+    const slotHour = parseInt(timeStr.split(":")[0], 10);
+    return filteredBookings.filter((b) => {
       const bDate = parseISO(b.date);
-      const bHour = parseInt(b.time.split(":")[0], 10);
-      const slotHour = parseInt(timeStr.split(":")[0], 10);
-      return isSameDay(bDate, date) && bHour === slotHour;
+      if (!isSameDay(bDate, date)) return false;
+      const occupiedHours = getBookingOccupiedHours(
+        b.time,
+        Number(b.durationMinutes) || 60
+      );
+      return occupiedHours.includes(slotHour);
     });
   };
 
@@ -176,7 +205,41 @@ export default function Calendar({ initialBookings }: CalendarProps) {
             )}
           </div>
           
-          <div className="flex flex-wrap items-center gap-2 md:gap-4">
+          <div className="flex flex-wrap items-center gap-2 md:gap-3">
+            {/* Specialist / Barber Calendar Filter */}
+            <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 shrink-0">
+              <User className="w-3.5 h-3.5 text-gold shrink-0" />
+              <select
+                value={selectedBarberFilter}
+                onChange={(e) => setSelectedBarberFilter(e.target.value)}
+                className="bg-transparent text-xs font-medium text-foreground focus:outline-none cursor-pointer max-w-[150px]"
+                title="Filter calendar by specialist / barber"
+              >
+                <option value="all" className="bg-[#121214]">
+                  All Specialists
+                </option>
+                {AVAILABLE_BARBERS.map((barber) => (
+                  <option key={barber} value={barber} className="bg-[#121214]">
+                    {barber.split(" (")[0]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Store Hours & Closures Button */}
+            <button
+              type="button"
+              onClick={() => {
+                setScheduleDate(format(currentDate, "yyyy-MM-dd"));
+                setIsScheduleOpen(true);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-gold/30 text-gold text-xs font-semibold active:scale-95 transition flex items-center gap-1.5 cursor-pointer shrink-0"
+              title="Set closed days or short operating hours"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>Hours & Closures</span>
+            </button>
+
             {/* Add Appointment Button */}
             <button
               type="button"
@@ -208,6 +271,14 @@ export default function Calendar({ initialBookings }: CalendarProps) {
             </div>
             
             <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCurrentDate(new Date())}
+                className="px-2.5 py-1.5 text-xs font-mono font-semibold rounded-md bg-white/5 hover:bg-gold/15 text-gold border border-white/10 transition-colors cursor-pointer"
+                title="Jump to Today"
+              >
+                Today
+              </button>
               <button onClick={handlePrevWeek} className="p-1.5 md:p-2 hover:bg-white/10 rounded-md text-foreground transition-colors">
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -297,28 +368,67 @@ export default function Calendar({ initialBookings }: CalendarProps) {
 
               {/* Selected Day Agenda */}
               <div className="flex-1 flex flex-col">
-                <div className="flex items-center justify-between mb-4 px-1">
-                  <h3 className="font-display text-lg md:text-xl font-bold text-gold">
-                    {isSameDay(currentDate, new Date()) ? "Today's Schedule" : format(currentDate, "MMMM d, yyyy")}
-                  </h3>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-muted bg-white/5 border border-white/10 px-2.5 py-1 rounded-sm">
-                      {filteredBookings.filter(b => isSameDay(parseISO(b.date), currentDate)).length} Appointments
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateDate(format(currentDate, "yyyy-MM-dd"));
-                        setCreateTime("10:00");
-                        setIsCreateOpen(true);
-                      }}
-                      className="px-2.5 py-1 rounded-sm bg-gold/15 hover:bg-gold/25 text-gold border border-gold/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add</span>
-                    </button>
-                  </div>
-                </div>
+                {(() => {
+                  const currentDayStr = format(currentDate, "yyyy-MM-dd");
+                  const currentDayOverride = overrides[currentDayStr];
+
+                  return (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="font-display text-lg md:text-xl font-bold text-gold">
+                            {isSameDay(currentDate, new Date())
+                              ? "Today's Schedule"
+                              : format(currentDate, "MMMM d, yyyy")}
+                          </h3>
+                          {currentDayOverride && (
+                            <span
+                              className={cn(
+                                "text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded border",
+                                currentDayOverride.isClosed
+                                  ? "bg-red-500/15 border-red-500/30 text-red-400"
+                                  : "bg-gold/15 border-gold/30 text-gold"
+                              )}
+                            >
+                              {currentDayOverride.isClosed
+                                ? `CLOSED ALL DAY${currentDayOverride.note ? ` • ${currentDayOverride.note}` : ""}`
+                                : `SHORT HOURS: ${currentDayOverride.openTime}–${currentDayOverride.closeTime}${currentDayOverride.note ? ` • ${currentDayOverride.note}` : ""}`}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-muted bg-white/5 border border-white/10 px-2.5 py-1 rounded-sm">
+                            {filteredBookings.filter((b) => isSameDay(parseISO(b.date), currentDate)).length} Appointments
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setScheduleDate(currentDayStr);
+                              setIsScheduleOpen(true);
+                            }}
+                            className="px-2.5 py-1 rounded-sm bg-white/5 hover:bg-white/10 text-foreground border border-white/15 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                            title="Configure operating hours for this day"
+                          >
+                            <Clock className="w-3.5 h-3.5 text-gold" />
+                            <span>Hours</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCreateDate(currentDayStr);
+                              setCreateTime("10:00");
+                              setIsCreateOpen(true);
+                            }}
+                            className="px-2.5 py-1 rounded-sm bg-gold/15 hover:bg-gold/25 text-gold border border-gold/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add</span>
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
                 
                 <div className="space-y-3 pb-8">
                   {timeSlots.map(time => {
@@ -402,17 +512,54 @@ export default function Calendar({ initialBookings }: CalendarProps) {
                 <div className="py-4 px-2 text-center border-r border-white/10 flex flex-col justify-center">
                   <span className="text-xs font-mono text-muted uppercase tracking-wider">Time</span>
                 </div>
-                {weekDays.map((day, i) => (
-                  <div key={i} className="py-4 px-2 text-center border-r border-white/10">
-                    <p className="text-xs font-mono text-muted uppercase tracking-wider">{format(day, "EEE")}</p>
-                    <p className={cn(
-                      "text-lg font-medium mt-1 w-8 h-8 mx-auto flex items-center justify-center rounded-full transition-colors",
-                      isSameDay(day, currentDate) ? "bg-gold text-black shadow-md shadow-gold/20" : "text-foreground"
-                    )}>
-                      {format(day, "d")}
-                    </p>
-                  </div>
-                ))}
+                {weekDays.map((day, i) => {
+                  const dayStr = format(day, "yyyy-MM-dd");
+                  const dayOverride = overrides[dayStr];
+                  return (
+                    <div
+                      key={i}
+                      onClick={() => {
+                        setScheduleDate(dayStr);
+                        setIsScheduleOpen(true);
+                      }}
+                      className="py-3 px-2 text-center border-r border-white/10 relative group/day cursor-pointer hover:bg-white/[0.03] transition"
+                      title={`Click to configure hours/closure for ${dayStr}`}
+                    >
+                      <p className="text-xs font-mono text-muted uppercase tracking-wider">
+                        {format(day, "EEE")}
+                      </p>
+                      <p
+                        className={cn(
+                          "text-lg font-medium mt-1 w-8 h-8 mx-auto flex items-center justify-center rounded-full transition-colors",
+                          isSameDay(day, currentDate)
+                            ? "bg-gold text-black shadow-md shadow-gold/20"
+                            : "text-foreground"
+                        )}
+                      >
+                        {format(day, "d")}
+                      </p>
+                      {dayOverride ? (
+                        <span
+                          className={cn(
+                            "mt-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase border",
+                            dayOverride.isClosed
+                              ? "bg-red-500/15 border-red-500/30 text-red-400"
+                              : "bg-gold/15 border-gold/30 text-gold"
+                          )}
+                        >
+                          {dayOverride.isClosed
+                            ? "CLOSED"
+                            : `${dayOverride.openTime}–${dayOverride.closeTime}`}
+                        </span>
+                      ) : (
+                        <span className="mt-1.5 inline-flex items-center gap-1 text-[9px] font-mono text-muted/40 opacity-0 group-hover/day:opacity-100 transition-opacity">
+                          <Clock className="w-2.5 h-2.5 text-gold" />
+                          <span>Hours</span>
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Time Slots */}
@@ -424,10 +571,28 @@ export default function Calendar({ initialBookings }: CalendarProps) {
                     </div>
                     
                     {weekDays.map((day, j) => {
+                      const dayStr = format(day, "yyyy-MM-dd");
+                      const dayOverride = overrides[dayStr];
+                      const isClosedSlot =
+                        selectedBarberFilter !== "all"
+                          ? isSlotClosedForBarber(
+                              time,
+                              selectedBarberFilter,
+                              dayOverride
+                            ).closed
+                          : isSlotClosedByOverride(time, dayOverride);
                       const cellBookings = getBookingsForDateTime(day, time);
                       
                       return (
-                        <div key={j} className="border-r border-white/10 relative min-h-[80px] p-1.5 transition-colors group/cell hover:bg-white/[0.04]">
+                        <div
+                          key={j}
+                          className={cn(
+                            "border-r border-white/10 relative min-h-[80px] p-1.5 transition-colors group/cell",
+                            isClosedSlot
+                              ? "bg-red-950/15 hover:bg-red-950/25"
+                              : "hover:bg-white/[0.04]"
+                          )}
+                        >
                           {cellBookings.map((booking) => (
                             <button
                               key={booking.id}
@@ -451,16 +616,33 @@ export default function Calendar({ initialBookings }: CalendarProps) {
                             </button>
                           ))}
 
-                          {cellBookings.length === 0 && (
+                          {cellBookings.length === 0 && isClosedSlot && (
                             <button
                               type="button"
                               onClick={() => {
-                                setCreateDate(format(day, "yyyy-MM-dd"));
+                                setScheduleDate(dayStr);
+                                setIsScheduleOpen(true);
+                              }}
+                              className="w-full h-full min-h-[60px] flex flex-col items-center justify-center gap-0.5 text-red-400/40 hover:text-red-400/80 transition cursor-pointer"
+                              title={`Closed slot (${dayOverride?.note || "Store Hours Override"}). Click to adjust hours.`}
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                              <span className="text-[9px] font-mono uppercase tracking-wider">
+                                Closed
+                              </span>
+                            </button>
+                          )}
+
+                          {cellBookings.length === 0 && !isClosedSlot && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCreateDate(dayStr);
                                 setCreateTime(time);
                                 setIsCreateOpen(true);
                               }}
                               className="w-full h-full min-h-[60px] flex items-center justify-center opacity-0 group-hover/cell:opacity-100 hover:!opacity-100 transition-opacity text-gold/40 hover:text-gold cursor-pointer"
-                              title={`Schedule on ${format(day, "yyyy-MM-dd")} at ${time}`}
+                              title={`Schedule on ${dayStr} at ${time}`}
                             >
                               <Plus className="w-4 h-4" />
                             </button>
@@ -537,9 +719,15 @@ export default function Calendar({ initialBookings }: CalendarProps) {
 
       <AnimatePresence>
         {selectedBooking && (
-          <BookingModal 
-            booking={selectedBooking} 
-            onClose={() => setSelectedBooking(null)} 
+          <BookingModal
+            booking={selectedBooking}
+            onClose={() => setSelectedBooking(null)}
+            onUpdated={(updated) => {
+              setBookings((prev) =>
+                prev.map((b) => (b.id === updated.id ? updated : b))
+              );
+              setSelectedBooking(updated);
+            }}
           />
         )}
       </AnimatePresence>
@@ -552,6 +740,14 @@ export default function Calendar({ initialBookings }: CalendarProps) {
         }}
         initialDate={createDate}
         initialTime={createTime}
+      />
+
+      <DayScheduleModal
+        isOpen={isScheduleOpen}
+        onClose={() => setIsScheduleOpen(false)}
+        initialDate={scheduleDate}
+        overrides={overrides}
+        onOverridesChange={(next) => setOverrides(next)}
       />
     </>
   );

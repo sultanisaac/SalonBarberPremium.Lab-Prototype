@@ -1,7 +1,7 @@
 // src/components/CreateAppointmentModal.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   X,
@@ -32,6 +32,12 @@ interface CreateAppointmentModalProps {
   onCreated: (booking: Booking) => void;
   initialDate?: string;
   initialTime?: string;
+  initialClient?: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    barber?: string;
+  };
 }
 
 export function CreateAppointmentModal({
@@ -40,21 +46,37 @@ export function CreateAppointmentModal({
   onCreated,
   initialDate,
   initialTime,
+  initialClient,
 }: CreateAppointmentModalProps) {
   const router = useRouter();
   const todayStr = new Date().toISOString().split("T")[0];
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [name, setName] = useState(initialClient?.name || "");
+  const [email, setEmail] = useState(initialClient?.email || "");
+  const [phone, setPhone] = useState(initialClient?.phone || "");
   const [serviceId, setServiceId] = useState(SERVICES_DATA[1].id); // default to Fade
-  const [barber, setBarber] = useState(AVAILABLE_BARBERS[0]);
+  const [barber, setBarber] = useState(
+    initialClient?.barber || AVAILABLE_BARBERS[0]
+  );
   const [date, setDate] = useState(initialDate || todayStr);
   const [time, setTime] = useState(initialTime || "10:00");
   const [status, setStatus] = useState<"confirmed" | "pending">("confirmed");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      if (initialDate) setDate(initialDate);
+      if (initialTime) setTime(initialTime);
+      if (initialClient) {
+        if (initialClient.name) setName(initialClient.name);
+        if (initialClient.email) setEmail(initialClient.email);
+        if (initialClient.phone) setPhone(initialClient.phone);
+        if (initialClient.barber) setBarber(initialClient.barber);
+      }
+    }
+  }, [isOpen, initialDate, initialTime, initialClient]);
 
   if (!isOpen) return null;
 

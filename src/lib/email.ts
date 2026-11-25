@@ -219,3 +219,134 @@ export async function sendCancelledEmail(booking: Booking) {
     templates.bookingCancelled(booking)
   );
 }
+
+/**
+ * Sends branded reschedule confirmation email to the customer
+ */
+export async function sendRescheduledClientEmail(booking: Booking) {
+  const code = `#${booking.id.slice(0, 8).toUpperCase()}`;
+  const trackingUrl = `${BRAND_CONFIG.appUrl}/appointment/${booking.id}`;
+  const treatment = booking.service || booking.treatment || "Appointment";
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"></head>
+<body style="font-family: 'Inter', Arial, sans-serif; background-color: #030001; color: #F5F0EB; margin: 0; padding: 40px 20px;">
+  <div style="max-width: 600px; margin: 0 auto; background-color: #111111; border: 1px solid #333333; border-radius: 8px; padding: 36px;">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <h1 style="font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: bold; color: #C9A96E; margin: 0; letter-spacing: 2px;">
+        ${BRAND_CONFIG.name}
+      </h1>
+      <p style="color: #796F76; font-size: 13px; margin-top: 6px; letter-spacing: 1px;">
+        Appointment Rescheduled
+      </p>
+    </div>
+    <div style="border-top: 1px solid #333333; padding-top: 24px; line-height: 1.6; color: #DDDDDD; font-size: 15px;">
+      <p>Dear <strong>${booking.name}</strong>,</p>
+      <p>Your appointment at <strong>${BRAND_CONFIG.name}</strong> has been rescheduled to your new preferred date and time:</p>
+      <div style="background-color: #1a1a1a; border: 1px solid #333333; padding: 20px; border-radius: 6px; margin: 24px 0;">
+        <p style="margin: 6px 0;"><strong>Booking Code:</strong> <span style="color: #C9A96E; font-family: monospace;">${code}</span></p>
+        <p style="margin: 6px 0;"><strong>Service:</strong> ${treatment}</p>
+        <p style="margin: 6px 0;"><strong>New Date & Time:</strong> ${booking.date} at ${booking.time} WIB</p>
+        <p style="margin: 6px 0;"><strong>Specialist:</strong> ${booking.barber || "Any Specialist"}</p>
+      </div>
+      <p style="text-align: center; margin: 28px 0;">
+        <a href="${trackingUrl}" style="display: inline-block; background-color: #C9A96E; color: #030001; padding: 14px 28px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 14px; text-transform: uppercase;">
+          View Live Appointment Status →
+        </a>
+      </p>
+    </div>
+  </div>
+</body>
+</html>
+  `;
+
+  return sendMail(
+    booking.email,
+    `[${code}] Appointment Rescheduled (${booking.date} at ${booking.time} WIB) - ${BRAND_CONFIG.name}`,
+    html
+  );
+}
+
+/**
+ * Sends owner alert email when a customer reschedules an appointment
+ */
+export async function sendOwnerRescheduleAlertEmail(booking: Booking) {
+  if (!ADMIN_EMAIL) return;
+  const code = `#${booking.id.slice(0, 8).toUpperCase()}`;
+  const adminUrl = `${BRAND_CONFIG.appUrl}/admin/appointments?id=${booking.id}`;
+  const treatment = booking.service || booking.treatment || "Appointment";
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"></head>
+<body style="font-family: 'Inter', Arial, sans-serif; background-color: #030001; color: #F5F0EB; margin: 0; padding: 30px 15px;">
+  <div style="max-width: 600px; margin: 0 auto; background-color: #111111; border: 1px solid #333333; border-radius: 8px; padding: 30px;">
+    <h2 style="font-family: 'Playfair Display', Georgia, serif; color: #C9A96E; margin-top: 0;">🔄 Appointment Rescheduled (${code})</h2>
+    <div style="background-color: #1a1a1a; padding: 20px; border-radius: 6px; margin: 20px 0; border: 1px solid #333333;">
+      <p style="margin: 6px 0;"><strong>Client:</strong> ${booking.name}</p>
+      <p style="margin: 6px 0;"><strong>Email:</strong> ${booking.email}</p>
+      <p style="margin: 6px 0;"><strong>Phone:</strong> ${booking.phone}</p>
+      <p style="margin: 6px 0;"><strong>Service:</strong> ${treatment}</p>
+      <p style="margin: 6px 0;"><strong>New Schedule:</strong> ${booking.date} at ${booking.time} WIB</p>
+      <p style="margin: 6px 0;"><strong>Specialist:</strong> ${booking.barber || "Any Specialist"}</p>
+    </div>
+    <p style="text-align: center; margin-top: 25px;">
+      <a href="${adminUrl}" style="display: inline-block; background-color: #C9A96E; color: #030001; padding: 12px 24px; border-radius: 4px; text-decoration: none; font-weight: bold;">
+        Inspect in Admin Portal →
+      </a>
+    </p>
+  </div>
+</body>
+</html>
+  `;
+
+  return sendMail(
+    ADMIN_EMAIL,
+    `🔄 Rescheduled: ${booking.name} - ${treatment} (${booking.date} at ${booking.time} WIB)`,
+    html
+  );
+}
+
+/**
+ * Sends owner alert email when a booking is cancelled
+ */
+export async function sendOwnerCancelAlertEmail(booking: Booking) {
+  if (!ADMIN_EMAIL) return;
+  const code = `#${booking.id.slice(0, 8).toUpperCase()}`;
+  const adminUrl = `${BRAND_CONFIG.appUrl}/admin/appointments?id=${booking.id}`;
+  const treatment = booking.service || booking.treatment || "Appointment";
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"></head>
+<body style="font-family: 'Inter', Arial, sans-serif; background-color: #030001; color: #F5F0EB; margin: 0; padding: 30px 15px;">
+  <div style="max-width: 600px; margin: 0 auto; background-color: #111111; border: 1px solid #333333; border-radius: 8px; padding: 30px;">
+    <h2 style="font-family: 'Playfair Display', Georgia, serif; color: #ef4444; margin-top: 0;">🚫 Appointment Cancelled (${code})</h2>
+    <div style="background-color: #1a1a1a; padding: 20px; border-radius: 6px; margin: 20px 0; border: 1px solid #333333;">
+      <p style="margin: 6px 0;"><strong>Client:</strong> ${booking.name}</p>
+      <p style="margin: 6px 0;"><strong>Email:</strong> ${booking.email}</p>
+      <p style="margin: 6px 0;"><strong>Phone:</strong> ${booking.phone}</p>
+      <p style="margin: 6px 0;"><strong>Service:</strong> ${treatment}</p>
+      <p style="margin: 6px 0;"><strong>Released Slot:</strong> ${booking.date} at ${booking.time} WIB</p>
+      ${booking.cancelReason ? `<p style="margin: 6px 0;"><strong>Reason:</strong> ${booking.cancelReason}</p>` : ""}
+    </div>
+    <p style="text-align: center; margin-top: 25px;">
+      <a href="${adminUrl}" style="display: inline-block; background-color: #C9A96E; color: #030001; padding: 12px 24px; border-radius: 4px; text-decoration: none; font-weight: bold;">
+        Open Admin Portal →
+      </a>
+    </p>
+  </div>
+</body>
+</html>
+  `;
+
+  return sendMail(
+    ADMIN_EMAIL,
+    `🚫 Cancelled Booking: ${booking.name} (${booking.date} at ${booking.time} WIB)`,
+    html
+  );
+}

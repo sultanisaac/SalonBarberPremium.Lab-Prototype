@@ -23,7 +23,13 @@ export function getWhatsAppAppointmentUrl(
   treatment: string,
   date: string,
   time: string,
-  status: "pending" | "confirmed" | "declined" | "cancelled" = "confirmed",
+  status:
+    | "pending"
+    | "confirmed"
+    | "declined"
+    | "cancelled"
+    | "completed"
+    | "no-show" = "confirmed",
   bookingId?: string
 ): string {
   const recipient = sanitizePhoneNumber(phone);
@@ -33,10 +39,14 @@ export function getWhatsAppAppointmentUrl(
   const statusLabel =
     status === "confirmed"
       ? "CONFIRMED ✅"
+      : status === "completed"
+      ? "COMPLETED ✨"
       : status === "pending"
       ? "PENDING REVIEW ⏳"
       : status === "declined"
       ? "DECLINED ❌"
+      : status === "no-show"
+      ? "NO-SHOW ⚠️"
       : "CANCELLED 🚫";
 
   const text = [
