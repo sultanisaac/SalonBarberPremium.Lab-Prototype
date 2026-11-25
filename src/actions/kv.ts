@@ -221,3 +221,118 @@ export async function deleteBooking(id: string): Promise<void> {
   await kvRequest("SREM", ["bookings:ids", id]);
   await kvRequest("DEL", [`booking:${id}`]);
 }
+
+// ============================================================================
+// Store Schedule Overrides (Closed Days & Short / Custom Operating Hours)
+// ============================================================================
+
+export type DayScheduleOverride = {
+  date: string; // YYYY-MM-DD
+  isClosed: boolean; // true = shop closed all day
+  openTime: string; // e.g. "10:00" (default "09:00")
+  closeTime: string; // e.g. "15:00" (default "21:00", last bookable slot)
+  closedSlots?: string[]; // optional specific closed hours e.g. ["13:00"]
+  note?: string; // optional label e.g. "Public Holiday" or "Short Day"
+  updatedAt?: string;
+};
+
+let mockScheduleOverrides: Record<string, DayScheduleOverride> = {};
+
+/**
+ * Pure helper to determine whether a specific time slot (e.g. "09:00" or "9:00")
+ * is closed according to a DayScheduleOverride rule.
+ */
+export function isSlotClosedByOverride(
+  slotTime: string,
+  override?: DayScheduleOverride | null
+): boolean {
+  if (!override) return false;
+  if (override.isClosed) return true;
+
+  const slotHour = parseInt(slotTime.split(":")[0], 10);
+  const openHour = parseInt((override.openTime || "09:00").split(":")[0], 10);
+  const closeHour = parseInt((override.closeTime || "21:00").split(":")[0], 10);
+
+  if (!isNaN(slotHour) && !isNaN(openHour) && slotHour < openHour) return true;
+  if (!isNaN(slotHour) && !isNaN(closeHour) && slotHour > closeHour) return true;
+
+  if (Array.isArray(override.closedSlots) && override.closedSlots.length > 0) {
+    const isExplicitlyClosed = override.closedSlots.some(
+      (cs) => parseInt(cs.split(":")[0], 10) === slotHour
+    );
+    if (isExplicitlyClosed) return true;
+  }
+
+  return false;
+}
+
+export async function getScheduleOverrides(): Promise<Record<string, DayScheduleOverride>> {
+  if (!KV_REST_API_URL || !KV_REST_API_TOKEN) {
+    return { ...mockScheduleOverrides };
+  }
+
+  const data = await kvRequest("HGETALL", ["schedule:overrides"]);
+  if (!data) return {};
+
+  const result: Record<string, DayScheduleOverride> = {};
+
+  if (Array.isArray(data)) {
+    for (let i = 0; i < data.length; i += 2) {
+      const dateKey = String(data[i]);
+      const rawVal = data[i + 1];
+      try {
+        const parsed = typeof rawVal === "string" ? JSON.parse(rawVal) : rawVal;
+        if (parsed && parsed.date) {
+          result[dateKey] = parsed as DayScheduleOverride;
+        }
+      } catch {
+        // Ignore malformed entry
+      }
+    }
+  } else if (typeof data === "object") {
+    for (const [dateKey, rawVal] of Object.entries(data)) {
+      try {
+        const parsed = typeof rawVal === "string" ? JSON.parse(rawVal) : rawVal;
+        if (parsed && (parsed as DayScheduleOverride).date) {
+          result[dateKey] = parsed as DayScheduleOverride;
+        }
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  return result;
+}
+
+export async function saveScheduleOverride(override: DayScheduleOverride): Promise<void> {
+  const normalized: DayScheduleOverride = {
+    date: override.date,
+    isClosed: Boolean(override.isClosed),
+    openTime: override.openTime || "09:00",
+    closeTime: override.closeTime || "21:00",
+    closedSlots: Array.isArray(override.closedSlots) ? override.closedSlots : [],
+    note: override.note?.trim() || "",
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (!KV_REST_API_URL || !KV_REST_API_TOKEN) {
+    mockScheduleOverrides[normalized.date] = normalized;
+    return;
+  }
+
+  await kvRequest("HSET", [
+    "schedule:overrides",
+    normalized.date,
+    JSON.stringify(normalized),
+  ]);
+}
+
+export async function deleteScheduleOverride(date: string): Promise<void> {
+  if (!KV_REST_API_URL || !KV_REST_API_TOKEN) {
+    delete mockScheduleOverrides[date];
+    return;
+  }
+
+  await kvRequest("HDEL", ["schedule:overrides", date]);
+}

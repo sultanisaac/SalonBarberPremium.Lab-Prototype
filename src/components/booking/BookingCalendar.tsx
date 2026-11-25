@@ -12,7 +12,6 @@ import {
   endOfWeek,
   eachDayOfInterval,
   isSameMonth,
-  isSameDay,
   isToday,
   isBefore,
   startOfDay,
@@ -27,12 +26,15 @@ import {
   Clock,
   Check,
 } from "lucide-react";
+import { type DayScheduleOverride } from "@/actions/kv";
 import { cn } from "@/lib/utils";
 
 interface BookingCalendarProps {
   selectedDate: string; // YYYY-MM-DD
   onSelectDate: (dateStr: string) => void;
   fullyBookedDates?: string[]; // array of YYYY-MM-DD dates that have 0 open slots
+  closedDates?: string[]; // array of YYYY-MM-DD dates closed by admin schedule override
+  scheduleOverrides?: Record<string, DayScheduleOverride>;
   className?: string;
 }
 
@@ -42,6 +44,8 @@ export function BookingCalendar({
   selectedDate,
   onSelectDate,
   fullyBookedDates = [],
+  closedDates = [],
+  scheduleOverrides = {},
   className,
 }: BookingCalendarProps) {
   const today = useMemo(() => startOfDay(new Date()), []);
@@ -110,7 +114,6 @@ export function BookingCalendar({
   const handleSelectDay = (day: Date) => {
     const dateStr = format(day, "yyyy-MM-dd");
     onSelectDate(dateStr);
-    // Keep view date synced with chosen month
     if (!isSameMonth(day, viewDate)) {
       setViewDate(startOfMonth(day));
     }
@@ -140,17 +143,23 @@ export function BookingCalendar({
         </span>
         {presets.map((preset) => {
           const isActive = selectedDate === preset.dateStr;
+          const isPresetClosed =
+            closedDates.includes(preset.dateStr) ||
+            fullyBookedDates.includes(preset.dateStr);
           return (
             <button
               key={preset.label}
               type="button"
+              disabled={isPresetClosed}
               onClick={() => {
                 onSelectDate(preset.dateStr);
                 setViewDate(startOfMonth(preset.dateObj));
               }}
               className={cn(
                 "px-2.5 py-1 rounded-lg text-xs font-mono transition-all",
-                isActive
+                isPresetClosed
+                  ? "bg-white/5 text-muted/30 line-through cursor-not-allowed border border-white/5"
+                  : isActive
                   ? "bg-gold text-background font-bold shadow-[0_0_10px_rgba(201,169,110,0.4)]"
                   : "bg-white/5 text-muted hover:text-foreground hover:bg-white/10 border border-white/5"
               )}
@@ -227,51 +236,76 @@ export function BookingCalendar({
           const isDisabled = isPast || isBeyondLimit;
           const isCurrentDay = isToday(day);
           const isSelected = selectedDate === dateStr;
-          const isFullyBooked = fullyBookedDates.includes(dateStr);
+          const isClosedDay = closedDates.includes(dateStr);
+          const isFullyBooked = !isClosedDay && fullyBookedDates.includes(dateStr);
+          const dayOverride = scheduleOverrides[dateStr];
+          const hasShortHours = Boolean(
+            dayOverride && !dayOverride.isClosed && !isClosedDay
+          );
 
           return (
             <button
               key={dateStr}
               type="button"
-              disabled={isDisabled || isFullyBooked}
+              disabled={isDisabled || isFullyBooked || isClosedDay}
               onClick={() => handleSelectDay(day)}
+              title={
+                isClosedDay
+                  ? `Closed${dayOverride?.note ? `: ${dayOverride.note}` : ""}`
+                  : hasShortHours
+                  ? `Special Hours: ${dayOverride.openTime} – ${dayOverride.closeTime} WIB`
+                  : undefined
+              }
               className={cn(
                 "relative h-9 sm:h-10 rounded-xl text-xs font-mono transition-all flex flex-col items-center justify-center group",
-                // Current month vs other months
                 !isCurrentMonth && "opacity-25",
-                // Disabled / past
                 isDisabled && "opacity-20 text-muted/30 cursor-not-allowed line-through",
-                // Fully booked
+                // Closed day by admin override
+                isClosedDay &&
+                  !isDisabled &&
+                  "bg-red-500/10 border border-red-500/25 text-red-400/70 cursor-not-allowed",
+                // Fully booked day
                 isFullyBooked &&
                   !isDisabled &&
-                  "bg-red-500/10 border border-red-500/30 text-red-400 cursor-not-allowed",
+                  "bg-amber-500/10 border border-amber-500/25 text-amber-400/70 cursor-not-allowed",
                 // Selected state
                 isSelected &&
                   !isDisabled &&
+                  !isClosedDay &&
                   "bg-gold text-background font-bold shadow-[0_0_15px_rgba(201,169,110,0.5)] border-gold ring-1 ring-gold scale-[1.02]",
                 // Today state (not selected)
                 isCurrentDay &&
                   !isSelected &&
                   !isDisabled &&
+                  !isClosedDay &&
                   "border border-gold/50 text-gold font-semibold bg-gold/5",
                 // Default available day
                 !isSelected &&
                   !isCurrentDay &&
                   !isDisabled &&
                   !isFullyBooked &&
+                  !isClosedDay &&
                   "bg-white/[0.03] text-foreground hover:bg-white/10 hover:border-gold/40 border border-white/5"
               )}
             >
               <span>{format(day, "d")}</span>
 
-              {/* Indicator dots */}
-              {isCurrentDay && !isSelected && (
-                <span className="absolute bottom-1 w-1 h-1 rounded-full bg-gold" />
+              {/* Indicator dots / labels */}
+              {isClosedDay && !isDisabled && (
+                <span className="absolute bottom-0.5 text-[7px] font-sans uppercase font-bold text-red-400 leading-none">
+                  Closed
+                </span>
               )}
               {isFullyBooked && !isDisabled && (
-                <span className="absolute bottom-0.5 text-[8px] font-sans uppercase font-bold text-red-400 leading-none">
+                <span className="absolute bottom-0.5 text-[7px] font-sans uppercase font-bold text-amber-400 leading-none">
                   Full
                 </span>
+              )}
+              {hasShortHours && !isSelected && !isDisabled && !isFullyBooked && (
+                <span className="absolute bottom-1 w-1 h-1 rounded-full bg-amber-400" />
+              )}
+              {isCurrentDay && !isSelected && !isClosedDay && !isFullyBooked && !hasShortHours && (
+                <span className="absolute bottom-1 w-1 h-1 rounded-full bg-gold" />
               )}
             </button>
           );
@@ -292,4 +326,3 @@ export function BookingCalendar({
     </div>
   );
 }
-

@@ -8,11 +8,16 @@ import {
   getBookingById,
   updateBookingStatus,
   deleteBooking,
+  getScheduleOverrides,
+  saveScheduleOverride,
+  deleteScheduleOverride,
+  isSlotClosedByOverride,
   type Booking,
+  type DayScheduleOverride,
 } from "./kv";
 import { BRAND_CONFIG } from "@/config/brand";
 
-export type { Booking };
+export type { Booking, DayScheduleOverride };
 
 export interface SubmitBookingInput {
   name?: string;
@@ -53,7 +58,27 @@ function generateBookingId(): string {
  */
 export async function submitBooking(input: SubmitBookingInput): Promise<BookingResponse> {
   try {
-    const existing = await getBookings();
+    const [existing, scheduleOverrides] = await Promise.all([
+      getBookings(),
+      getScheduleOverrides(),
+    ]);
+
+    // Check store schedule overrides (Closed All Day or Short / Custom Hours)
+    const dayOverride = scheduleOverrides[input.date];
+    if (dayOverride) {
+      if (dayOverride.isClosed) {
+        return {
+          success: false,
+          error: `We are closed on ${input.date}${dayOverride.note ? ` (${dayOverride.note})` : ""}. Please select another date.`,
+        };
+      }
+      if (isSlotClosedByOverride(input.time, dayOverride)) {
+        return {
+          success: false,
+          error: `The ${input.time} WIB slot on ${input.date} is outside our operating hours for that day (${dayOverride.openTime} – ${dayOverride.closeTime} WIB). Please select an open time slot.`,
+        };
+      }
+    }
 
     // Double-booking check: normalize hour and reject if slot is already pending or confirmed
     const inputHour = parseInt(input.time.split(":")[0], 10);
@@ -219,4 +244,50 @@ export async function deleteBookingAction(id: string): Promise<{ success: boolea
     // Ignore
   }
   return { success: true };
+}
+
+export async function fetchScheduleOverridesAction(): Promise<
+  Record<string, DayScheduleOverride>
+> {
+  return await getScheduleOverrides();
+}
+
+export async function saveScheduleOverrideAction(
+  override: DayScheduleOverride
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await saveScheduleOverride(override);
+    try {
+      revalidatePath("/admin/calendar");
+      revalidatePath("/book");
+    } catch {
+      // Ignore
+    }
+    return { success: true };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to save schedule override",
+    };
+  }
+}
+
+export async function removeScheduleOverrideAction(
+  date: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await deleteScheduleOverride(date);
+    try {
+      revalidatePath("/admin/calendar");
+      revalidatePath("/book");
+    } catch {
+      // Ignore
+    }
+    return { success: true };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to remove schedule override",
+    };
+  }
 }
