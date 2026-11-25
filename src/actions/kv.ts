@@ -83,8 +83,17 @@ async function kvRequest(method: string, params: any[]) {
     }
 
     return json.result;
-  } catch (error) {
-    console.warn(`KV Network/Fetch Error:`, error);
+  } catch (error: unknown) {
+    // Do not log Next.js DYNAMIC_SERVER_USAGE bailout exceptions or expose KV URLs in build logs
+    if (
+      error &&
+      typeof error === "object" &&
+      "digest" in error &&
+      (error as { digest?: string }).digest === "DYNAMIC_SERVER_USAGE"
+    ) {
+      return null;
+    }
+    console.warn("KV Network/Fetch notice: unable to reach KV endpoint.");
     return null;
   }
 }

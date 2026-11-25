@@ -1,4 +1,6 @@
 // src/app/admin/layout.tsx
+export const dynamic = "force-dynamic";
+
 import { PinProtection } from "@/components/PinProtection";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileAdminMenu } from "@/components/MobileAdminMenu";
