@@ -4,7 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { type Booking } from "@/actions/kv";
-import { updateStatusAction, deleteBookingAction } from "@/actions/booking";
+import {
+  updateStatusAction,
+  deleteBookingAction,
+  rescheduleBookingAction,
+} from "@/actions/booking";
 import {
   X,
   MessageSquare,
@@ -18,26 +22,68 @@ import {
   Mail,
   Scissors,
   ChevronRight,
+  Edit3,
+  Check,
+  Loader2,
 } from "lucide-react";
 import { getWhatsAppAppointmentUrl } from "@/lib/whatsapp";
 import { getGoogleCalendarUrl, downloadIcsCalendar } from "@/lib/calendarSync";
+import { AVAILABLE_BARBERS, TIME_SLOTS } from "@/data/servicesData";
 import { toast } from "sonner";
 import { BRAND_CONFIG } from "@/config/brand";
 
 export function BookingModal({
   booking,
   onClose,
+  onUpdated,
 }: {
   booking: Booking | null;
   onClose: () => void;
+  onUpdated?: (updated: Booking) => void;
 }) {
   const [reason, setReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSyncMenu, setShowSyncMenu] = useState(false);
 
+  // Admin Edit / Reschedule state
+  const [isEditingSchedule, setIsEditingSchedule] = useState(false);
+  const [editDate, setEditDate] = useState(booking?.date || "");
+  const [editTime, setEditTime] = useState(booking?.time || "10:00");
+  const [editBarber, setEditBarber] = useState(booking?.barber || AVAILABLE_BARBERS[0]);
+
   if (!booking) return null;
 
   const code = `#${booking.id.slice(0, 8).toUpperCase()}`;
+
+  const handleSaveReschedule = async () => {
+    setIsSubmitting(true);
+    try {
+      const res = await rescheduleBookingAction({
+        id: booking.id,
+        date: editDate,
+        time: editTime,
+        barber: editBarber,
+        enforceTwoHourWindow: false,
+      });
+
+      if (!res.success) {
+        toast.error(res.error || "Failed to reschedule appointment");
+        setIsSubmitting(false);
+        return;
+      }
+
+      if (res.booking && onUpdated) {
+        onUpdated(res.booking);
+      }
+
+      toast.success(`Rescheduled to ${editDate} at ${editTime} WIB (${editBarber})`);
+      setIsEditingSchedule(false);
+    } catch {
+      toast.error("Failed to reschedule appointment");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleStatusChange = async (status: Booking["status"]) => {
     setIsSubmitting(true);
@@ -156,12 +202,100 @@ export function BookingModal({
               </div>
 
               <div className="text-right">
-                <span className="text-[10px] font-mono text-muted uppercase block">Schedule</span>
+                <div className="flex items-center justify-end gap-1.5">
+                  <span className="text-[10px] font-mono text-muted uppercase">
+                    Schedule ({booking.durationMinutes || 60}m)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditDate(booking.date);
+                      setEditTime(booking.time);
+                      setEditBarber(booking.barber || AVAILABLE_BARBERS[0]);
+                      setIsEditingSchedule(!isEditingSchedule);
+                    }}
+                    className="text-[10px] font-mono text-gold hover:underline flex items-center gap-0.5 cursor-pointer"
+                    title="Reschedule or reassign barber"
+                  >
+                    <Edit3 className="w-2.5 h-2.5" />
+                    <span>{isEditingSchedule ? "Close" : "Reschedule"}</span>
+                  </button>
+                </div>
                 <span className="font-mono text-foreground font-medium text-xs">
                   {booking.date} at {booking.time} WIB
                 </span>
               </div>
             </div>
+
+            {/* Inline Admin Reschedule & Barber Reassignment Drawer */}
+            {isEditingSchedule && (
+              <div className="p-3.5 rounded-xl bg-gold/10 border border-gold/30 space-y-2.5 animate-in fade-in duration-150">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-gold font-bold block">
+                  Reschedule & Reassign Specialist
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] font-mono text-muted block mb-1">New Date</label>
+                    <input
+                      type="date"
+                      value={editDate}
+                      onChange={(e) => setEditDate(e.target.value)}
+                      className="w-full bg-background border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-mono text-foreground focus:outline-none focus:border-gold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-mono text-muted block mb-1">New Time (WIB)</label>
+                    <select
+                      value={editTime}
+                      onChange={(e) => setEditTime(e.target.value)}
+                      className="w-full bg-background border border-white/15 rounded-lg px-2.5 py-1.5 text-xs font-mono text-foreground focus:outline-none focus:border-gold cursor-pointer"
+                    >
+                      {TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot} className="bg-[#121214]">
+                          {slot} WIB
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] font-mono text-muted block mb-1">Assigned Specialist / Barber</label>
+                  <select
+                    value={editBarber}
+                    onChange={(e) => setEditBarber(e.target.value)}
+                    className="w-full bg-background border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-gold cursor-pointer"
+                  >
+                    {AVAILABLE_BARBERS.map((barber) => (
+                      <option key={barber} value={barber} className="bg-[#121214]">
+                        {barber}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingSchedule(false)}
+                    className="px-3 py-1.5 rounded-lg border border-white/10 text-muted hover:text-foreground text-xs cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={handleSaveReschedule}
+                    className="px-3.5 py-1.5 rounded-lg bg-gold text-background font-bold text-xs hover:bg-gold/90 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Check className="w-3 h-3" />
+                    )}
+                    <span>Save Changes</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Client Info Grid */}
             <div className="grid grid-cols-2 gap-2.5">

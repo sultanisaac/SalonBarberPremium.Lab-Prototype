@@ -6,6 +6,7 @@ import { format, startOfWeek, addDays, isSameDay, parseISO, startOfMonth, endOfM
 import { ChevronLeft, ChevronRight, Filter, Plus, Clock, Ban } from "lucide-react";
 import {
   isSlotClosedByOverride,
+  getBookingOccupiedHours,
   type Booking,
   type DayScheduleOverride,
 } from "@/actions/kv";
@@ -114,11 +115,15 @@ export default function Calendar({ initialBookings, initialOverrides = {} }: Cal
   const timeSlots = Array.from({ length: 13 }).map((_, i) => `${i + 9}:00`); // 9 AM to 9 PM
 
   const getBookingsForDateTime = (date: Date, timeStr: string) => {
-    return filteredBookings.filter(b => {
+    const slotHour = parseInt(timeStr.split(":")[0], 10);
+    return filteredBookings.filter((b) => {
       const bDate = parseISO(b.date);
-      const bHour = parseInt(b.time.split(":")[0], 10);
-      const slotHour = parseInt(timeStr.split(":")[0], 10);
-      return isSameDay(bDate, date) && bHour === slotHour;
+      if (!isSameDay(bDate, date)) return false;
+      const occupiedHours = getBookingOccupiedHours(
+        b.time,
+        Number(b.durationMinutes) || 60
+      );
+      return occupiedHours.includes(slotHour);
     });
   };
 
@@ -670,9 +675,15 @@ export default function Calendar({ initialBookings, initialOverrides = {} }: Cal
 
       <AnimatePresence>
         {selectedBooking && (
-          <BookingModal 
-            booking={selectedBooking} 
-            onClose={() => setSelectedBooking(null)} 
+          <BookingModal
+            booking={selectedBooking}
+            onClose={() => setSelectedBooking(null)}
+            onUpdated={(updated) => {
+              setBookings((prev) =>
+                prev.map((b) => (b.id === updated.id ? updated : b))
+              );
+              setSelectedBooking(updated);
+            }}
           />
         )}
       </AnimatePresence>

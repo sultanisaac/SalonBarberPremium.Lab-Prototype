@@ -14,10 +14,14 @@ import {
 import {
   submitBooking,
   fetchAllBookings,
+  findBookingByCodeAction,
   type Booking,
   type DayScheduleOverride,
 } from "@/actions/booking";
-import { isSlotClosedByOverride } from "@/actions/kv";
+import {
+  isSlotClosedByOverride,
+  evaluateSlotStatus,
+} from "@/actions/kv";
 import { BRAND_CONFIG } from "@/config/brand";
 import { BookingCalendar } from "./BookingCalendar";
 import {
@@ -36,6 +40,7 @@ import {
   Mail,
   FileText,
   Loader2,
+  Search,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -101,10 +106,50 @@ export function BookingFlow() {
   const [clientEmail, setClientEmail] = useState("");
   const [clientPhone, setClientPhone] = useState("");
   const [clientNotes, setClientNotes] = useState("");
+  const [hasSavedProfile, setHasSavedProfile] = useState(false);
+
+  // Track Existing Booking Code Lookup state
+  const [lookupCode, setLookupCode] = useState("");
+  const [isLookingUp, setIsLookingUp] = useState(false);
 
   // Submission state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Load returning client profile from localStorage on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("sbp_client_profile");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.name) setClientName(parsed.name);
+        if (parsed.email) setClientEmail(parsed.email);
+        if (parsed.phone) setClientPhone(parsed.phone);
+        if (parsed.name || parsed.email || parsed.phone) {
+          setHasSavedProfile(true);
+        }
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  const handleTrackBookingLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lookupCode.trim()) return;
+    setIsLookingUp(true);
+    try {
+      const res = await findBookingByCodeAction(lookupCode);
+      if (res.success && res.bookingId) {
+        toast.success("Found your reservation! Opening live tracker...");
+        router.push(`/appointment/${res.bookingId}`);
+      } else {
+        toast.error(res.error || "No booking found with that code.");
+      }
+    } finally {
+      setIsLookingUp(false);
+    }
+  };
 
   // Fetch live bookings on mount
   useEffect(() => {
@@ -132,36 +177,62 @@ export function BookingFlow() {
     return selectedServices.reduce((sum, s) => sum + s.numericMinutes, 0);
   }, [selectedServices]);
 
-  // Check which time slots on the selected date are already booked (normalized hour)
-  const bookedTimeSlots = useMemo(() => {
-    return existingBookings
-      .filter((b) => {
-        if (b.date !== selectedDate) return false;
-        return b.status === "confirmed" || b.status === "pending";
-      })
-      .map((b) => {
-        const hour = parseInt(b.time.split(":")[0], 10);
-        return `${hour < 10 ? "0" : ""}${hour}:00`;
-      });
-  }, [existingBookings, selectedDate]);
-
   // Active schedule override for selectedDate (if any)
   const currentDayOverride = useMemo(() => {
     return scheduleOverrides[selectedDate] || null;
   }, [scheduleOverrides, selectedDate]);
 
-  // Slots closed by admin schedule override (short hours or full-day closure)
-  const closedByScheduleSlots = useMemo(() => {
-    if (!currentDayOverride) return [];
-    return TIME_SLOTS.filter((slot) =>
-      isSlotClosedByOverride(slot, currentDayOverride)
-    );
+  // Barbers marked off duty on selectedDate
+  const offBarbersForDate = useMemo(() => {
+    return Array.isArray(currentDayOverride?.offBarbers)
+      ? currentDayOverride!.offBarbers!
+      : [];
   }, [currentDayOverride]);
 
-  // Combined unavailable slots for the selected date
+  // Auto-reset selectedBarber if they are off duty on the selectedDate
+  useEffect(() => {
+    if (
+      selectedBarber !== "Any Specialist" &&
+      offBarbersForDate.includes(selectedBarber)
+    ) {
+      setSelectedBarber("Any Specialist");
+      toast.info(`${selectedBarber} is off duty on ${selectedDate}. Switched to Any Specialist.`);
+    }
+  }, [selectedBarber, offBarbersForDate, selectedDate]);
+
+  // Comprehensive per-slot evaluation (Passed hours, Closed hours, Multi-hour duration overlap & Per-barber booking)
+  const slotEvaluations = useMemo(() => {
+    const map: Record<
+      string,
+      {
+        available: boolean;
+        reason?: "Passed" | "Closed" | "Barber Off" | "Booked" | "Overlap";
+      }
+    > = {};
+    TIME_SLOTS.forEach((slot) => {
+      map[slot] = evaluateSlotStatus({
+        date: selectedDate,
+        slotTime: slot,
+        durationMinutes: totalDuration || 60,
+        barber: selectedBarber,
+        activeBookings: existingBookings,
+        override: currentDayOverride,
+        checkPassed: true,
+      });
+    });
+    return map;
+  }, [
+    selectedDate,
+    totalDuration,
+    selectedBarber,
+    existingBookings,
+    currentDayOverride,
+  ]);
+
+  // Combined unavailable slots for the selected date, duration & barber
   const unavailableSlots = useMemo(() => {
-    return Array.from(new Set([...bookedTimeSlots, ...closedByScheduleSlots]));
-  }, [bookedTimeSlots, closedByScheduleSlots]);
+    return TIME_SLOTS.filter((slot) => !slotEvaluations[slot]?.available);
+  }, [slotEvaluations]);
 
   // Auto-adjust selectedDate if the current date is closed all day
   useEffect(() => {
@@ -264,6 +335,18 @@ export function BookingFlow() {
     setIsSubmitting(false);
 
     if (res.success && res.booking) {
+      try {
+        localStorage.setItem(
+          "sbp_client_profile",
+          JSON.stringify({
+            name: clientName.trim(),
+            email: clientEmail.trim(),
+            phone: clientPhone.trim(),
+          })
+        );
+      } catch {
+        // Ignore storage error
+      }
       toast.success("Reservation request submitted successfully!");
       router.push(`/appointment/${res.booking.id}`);
     } else {
@@ -280,6 +363,42 @@ export function BookingFlow() {
 
   return (
     <div className="w-full">
+      {/* Track Existing Booking Lookup Bar */}
+      <div className="max-w-3xl mx-auto mb-7">
+        <form
+          onSubmit={handleTrackBookingLookup}
+          className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 text-xs text-muted px-1">
+            <Search className="w-4 h-4 text-gold shrink-0" />
+            <span>
+              Already have a reservation? Enter your{" "}
+              <strong className="text-foreground font-mono">#CODE</strong> to track, reschedule, or cancel:
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <input
+              type="text"
+              value={lookupCode}
+              onChange={(e) => setLookupCode(e.target.value)}
+              placeholder="e.g. #9A7B3C2D"
+              className="bg-background/80 border border-white/15 rounded-xl px-3 py-1.5 text-xs font-mono text-foreground focus:outline-none focus:border-gold w-36 sm:w-40 uppercase"
+            />
+            <button
+              type="submit"
+              disabled={isLookingUp || !lookupCode.trim()}
+              className="px-3.5 py-1.5 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/30 text-gold text-xs font-bold transition flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+            >
+              {isLookingUp ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <span>Track →</span>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+
       {/* Step Indicators */}
       <div className="mb-10 max-w-3xl mx-auto">
         <div className="grid grid-cols-4 gap-2 sm:gap-4 text-center">
@@ -498,10 +617,9 @@ export function BookingFlow() {
 
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
                     {TIME_SLOTS.map((slot) => {
-                      const isBooked = bookedTimeSlots.includes(slot);
-                      const isClosedBySchedule =
-                        !isBooked && closedByScheduleSlots.includes(slot);
-                      const isDisabled = isBooked || isClosedBySchedule;
+                      const status = slotEvaluations[slot] || { available: true };
+                      const isDisabled = !status.available;
+                      const reason = status.reason;
                       const isSelected = selectedTime === slot && !isDisabled;
 
                       return (
@@ -512,9 +630,9 @@ export function BookingFlow() {
                           onClick={() => setSelectedTime(slot)}
                           className={cn(
                             "py-3 px-2 rounded-xl text-xs font-mono font-medium border transition-all flex flex-col items-center justify-center gap-0.5",
-                            isBooked
+                            reason === "Booked" || reason === "Overlap"
                               ? "bg-white/5 border-red-500/20 text-muted/40 cursor-not-allowed line-through"
-                              : isClosedBySchedule
+                              : isDisabled
                               ? "bg-white/[0.02] border-white/5 text-muted/25 cursor-not-allowed line-through"
                               : isSelected
                               ? "bg-gold text-background border-gold font-bold shadow-[0_0_15px_rgba(201,169,110,0.4)]"
@@ -522,11 +640,19 @@ export function BookingFlow() {
                           )}
                         >
                           <span>{slot}</span>
-                          {isBooked ? (
+                          {reason === "Booked" ? (
                             <span className="text-[9px] uppercase font-sans text-red-400 no-underline">
                               Booked
                             </span>
-                          ) : isClosedBySchedule ? (
+                          ) : reason === "Overlap" ? (
+                            <span className="text-[9px] uppercase font-sans text-amber-400/80 no-underline">
+                              {Math.ceil((totalDuration || 60) / 60)}h Overlap
+                            </span>
+                          ) : reason === "Passed" ? (
+                            <span className="text-[9px] uppercase font-sans text-muted/40 no-underline">
+                              Passed
+                            </span>
+                          ) : isDisabled ? (
                             <span className="text-[9px] uppercase font-sans text-muted/40 no-underline">
                               Closed
                             </span>
@@ -541,20 +667,38 @@ export function BookingFlow() {
 
                 {/* Preferred Barber */}
                 <div>
-                  <label className="block text-xs font-mono text-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-gold" />
-                    <span>Preferred Specialist / Barber</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-xs font-mono text-muted uppercase tracking-wider flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-gold" />
+                      <span>Preferred Specialist / Barber</span>
+                    </label>
+                    {offBarbersForDate.length > 0 && (
+                      <span className="text-[10px] font-mono text-amber-400">
+                        {offBarbersForDate.length} specialist(s) off on this date
+                      </span>
+                    )}
+                  </div>
                   <select
                     value={selectedBarber}
                     onChange={(e) => setSelectedBarber(e.target.value)}
                     className="w-full bg-background/60 border border-white/10 rounded-xl px-4 py-3 text-foreground text-sm focus:outline-none focus:border-gold transition cursor-pointer"
                   >
-                    {AVAILABLE_BARBERS.map((barber) => (
-                      <option key={barber} value={barber} className="bg-background text-foreground">
-                        {barber}
-                      </option>
-                    ))}
+                    {AVAILABLE_BARBERS.map((barber) => {
+                      const isOff =
+                        barber !== "Any Specialist" &&
+                        offBarbersForDate.includes(barber);
+                      return (
+                        <option
+                          key={barber}
+                          value={barber}
+                          disabled={isOff}
+                          className="bg-background text-foreground"
+                        >
+                          {barber}
+                          {isOff ? ` — Off Duty (${selectedDate})` : ""}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
 
@@ -584,11 +728,31 @@ export function BookingFlow() {
         {/* STEP 3: Client Details */}
         {currentStep === 3 && (
           <div className="glass-card p-6 md:p-8 border border-white/10 animate-in fade-in duration-300">
-            <div className="mb-6">
-              <h2 className="text-2xl font-display text-gold font-bold">3. Contact Details</h2>
-              <p className="text-sm text-muted mt-1">
-                We will send your instant booking confirmation receipt and tracking link here.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+              <div>
+                <h2 className="text-2xl font-display text-gold font-bold">3. Contact Details</h2>
+                <p className="text-sm text-muted mt-1">
+                  We will send your instant booking confirmation receipt and tracking link here.
+                </p>
+              </div>
+              {hasSavedProfile && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      localStorage.removeItem("sbp_client_profile");
+                    } catch {}
+                    setClientName("");
+                    setClientEmail("");
+                    setClientPhone("");
+                    setHasSavedProfile(false);
+                    toast.info("Cleared saved contact details.");
+                  }}
+                  className="text-xs font-mono text-gold hover:underline self-start sm:self-auto cursor-pointer"
+                >
+                  Auto-filled returning client • Clear
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">

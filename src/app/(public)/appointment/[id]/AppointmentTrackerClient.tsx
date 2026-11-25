@@ -18,12 +18,20 @@ import {
   User,
   ExternalLink,
   ChevronLeft,
+  CalendarClock,
+  XCircle,
+  Loader2,
+  ShieldAlert,
 } from "lucide-react";
-import { type Booking } from "@/actions/booking";
+import {
+  rescheduleBookingAction,
+  customerCancelBookingAction,
+  type Booking,
+} from "@/actions/booking";
 import { BRAND_CONFIG } from "@/config/brand";
 import { getGoogleCalendarUrl, downloadIcsCalendar } from "@/lib/calendarSync";
 import { getClinicWhatsAppUrl } from "@/lib/whatsapp";
-import { formatIDR } from "@/data/servicesData";
+import { formatIDR, TIME_SLOTS } from "@/data/servicesData";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -32,8 +40,81 @@ interface AppointmentTrackerClientProps {
 }
 
 export function AppointmentTrackerClient({ initialBooking }: AppointmentTrackerClientProps) {
-  const [booking] = useState<Booking>(initialBooking);
+  const [booking, setBooking] = useState<Booking>(initialBooking);
   const [copied, setCopied] = useState(false);
+
+  // Self-service Reschedule & Cancel states
+  const [activeAction, setActiveAction] = useState<"none" | "reschedule" | "cancel">("none");
+  const [newDate, setNewDate] = useState<string>(initialBooking.date);
+  const [newTime, setNewTime] = useState<string>(initialBooking.time);
+  const [cancelReason, setCancelReason] = useState<string>("");
+  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+
+  // Check 2-hour policy window
+  const appointmentDateTime = new Date(`${booking.date}T${booking.time}:00`);
+  const hoursUntilAppointment = !isNaN(appointmentDateTime.getTime())
+    ? (appointmentDateTime.getTime() - Date.now()) / (1000 * 60 * 60)
+    : 24;
+  const isWithinTwoHourLock = hoursUntilAppointment < 2;
+
+  const handleCustomerReschedule = async () => {
+    setIsProcessing(true);
+    try {
+      const res = await rescheduleBookingAction({
+        id: booking.id,
+        date: newDate,
+        time: newTime,
+        barber: booking.barber,
+        enforceTwoHourWindow: true,
+      });
+
+      if (!res.success) {
+        toast.error(res.error || "Unable to reschedule to that slot.");
+        setIsProcessing(false);
+        return;
+      }
+
+      if (res.booking) {
+        setBooking(res.booking);
+      } else {
+        setBooking((prev) => ({ ...prev, date: newDate, time: newTime }));
+      }
+      toast.success(`Your appointment has been rescheduled to ${newDate} at ${newTime} WIB!`);
+      setActiveAction("none");
+    } catch {
+      toast.error("Failed to reschedule appointment.");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleCustomerCancel = async () => {
+    setIsProcessing(true);
+    try {
+      const res = await customerCancelBookingAction({
+        id: booking.id,
+        reason: cancelReason.trim() || "Cancelled by client online",
+      });
+
+      if (!res.success) {
+        toast.error(res.error || "Unable to cancel appointment.");
+        setIsProcessing(false);
+        return;
+      }
+
+      setBooking((prev) => ({
+        ...prev,
+        status: "cancelled",
+        cancelReason: cancelReason.trim() || "Cancelled by client online",
+      }));
+      toast.success("Your appointment has been cancelled and the slot has been released.");
+      setActiveAction("none");
+    } catch {
+      toast.error("Failed to cancel appointment.");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   const code = `#${booking.id.slice(0, 8).toUpperCase()}`;
 
@@ -309,6 +390,158 @@ export function AppointmentTrackerClient({ initialBooking }: AppointmentTrackerC
           </a>
         </div>
       </div>
+
+      {/* Customer Self-Service Reschedule & Cancellation Card (2-Hour Policy Guard) */}
+      {!isDeclinedOrCancelled && (
+        <div className="glass-card p-6 md:p-8 border border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-display text-gold mb-1">
+                Manage Your Reservation
+              </h2>
+              <p className="text-xs text-muted">
+                Free online rescheduling or cancellation is available up to 2 hours before your appointment time.
+              </p>
+            </div>
+
+            {!isWithinTwoHourLock && (
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewDate(booking.date);
+                    setNewTime(booking.time);
+                    setActiveAction(activeAction === "reschedule" ? "none" : "reschedule");
+                  }}
+                  className={cn(
+                    "px-4 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer",
+                    activeAction === "reschedule"
+                      ? "bg-gold text-background border-gold font-bold"
+                      : "bg-white/5 hover:bg-gold/15 text-foreground border-white/15 hover:border-gold/40"
+                  )}
+                >
+                  <CalendarClock className="w-4 h-4 text-gold" />
+                  <span>Reschedule Slot</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveAction(activeAction === "cancel" ? "none" : "cancel")
+                  }
+                  className={cn(
+                    "px-4 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer",
+                    activeAction === "cancel"
+                      ? "bg-red-500/20 text-red-300 border-red-500/50"
+                      : "bg-white/5 hover:bg-red-500/10 text-red-400 border-red-500/25"
+                  )}
+                >
+                  <XCircle className="w-4 h-4" />
+                  <span>Cancel Booking</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {isWithinTwoHourLock && (
+            <div className="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-xs text-amber-300">
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                Your appointment is within the 2-hour lock window (or has already started). For urgent changes, please chat directly with our concierge via WhatsApp above.
+              </span>
+            </div>
+          )}
+
+          {/* Inline Reschedule Panel */}
+          {activeAction === "reschedule" && !isWithinTwoHourLock && (
+            <div className="mt-5 pt-5 border-t border-white/10 space-y-4 animate-in fade-in duration-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-mono text-muted uppercase mb-1.5">
+                    Select New Date
+                  </label>
+                  <input
+                    type="date"
+                    min={new Date().toISOString().split("T")[0]}
+                    value={newDate}
+                    onChange={(e) => setNewDate(e.target.value)}
+                    className="w-full bg-background/80 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-mono text-foreground focus:outline-none focus:border-gold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-mono text-muted uppercase mb-1.5">
+                    Select New Time (WIB)
+                  </label>
+                  <select
+                    value={newTime}
+                    onChange={(e) => setNewTime(e.target.value)}
+                    className="w-full bg-background/80 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm font-mono text-foreground focus:outline-none focus:border-gold cursor-pointer"
+                  >
+                    {TIME_SLOTS.map((slot) => (
+                      <option key={slot} value={slot} className="bg-[#121214]">
+                        {slot} WIB
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveAction("none")}
+                  className="px-4 py-2 rounded-xl border border-white/10 text-xs text-muted hover:text-foreground cursor-pointer"
+                >
+                  Keep Current Time
+                </button>
+                <button
+                  type="button"
+                  disabled={isProcessing}
+                  onClick={handleCustomerReschedule}
+                  className="px-5 py-2 rounded-xl bg-gold text-background font-bold text-xs hover:bg-gold/90 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isProcessing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Confirm New Date & Time</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Inline Cancel Panel */}
+          {activeAction === "cancel" && !isWithinTwoHourLock && (
+            <div className="mt-5 pt-5 border-t border-white/10 space-y-3 animate-in fade-in duration-200">
+              <label className="block text-xs font-mono text-muted uppercase">
+                Reason for Cancellation (Optional)
+              </label>
+              <input
+                type="text"
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="e.g. Schedule change, need to rebook later..."
+                className="w-full bg-background/80 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-foreground focus:outline-none focus:border-red-400"
+              />
+              <div className="flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveAction("none")}
+                  className="px-4 py-2 rounded-xl border border-white/10 text-xs text-muted hover:text-foreground cursor-pointer"
+                >
+                  Keep Reservation
+                </button>
+                <button
+                  type="button"
+                  disabled={isProcessing}
+                  onClick={handleCustomerCancel}
+                  className="px-5 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-300 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isProcessing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Confirm Cancellation</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

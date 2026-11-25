@@ -7,11 +7,13 @@ import {
   getBookings,
   getBookingById,
   updateBookingStatus,
+  updateBookingDetails,
   deleteBooking,
   getScheduleOverrides,
   saveScheduleOverride,
   deleteScheduleOverride,
   isSlotClosedByOverride,
+  evaluateSlotStatus,
   type Booking,
   type DayScheduleOverride,
 } from "./kv";
@@ -80,16 +82,30 @@ export async function submitBooking(input: SubmitBookingInput): Promise<BookingR
       }
     }
 
-    // Double-booking check: normalize hour and reject if slot is already pending or confirmed
-    const inputHour = parseInt(input.time.split(":")[0], 10);
-    const isConflict = existing.some((b) => {
-      if (b.date !== input.date) return false;
-      if (b.status !== "confirmed" && b.status !== "pending") return false;
-      const bHour = parseInt(b.time.split(":")[0], 10);
-      return bHour === inputHour;
+    // Comprehensive check: closed days, short hours, barber off-days, passed hours & multi-hour duration conflicts
+    const slotEval = evaluateSlotStatus({
+      date: input.date,
+      slotTime: input.time,
+      durationMinutes: input.durationMinutes || 60,
+      barber: input.barber || "Any Specialist",
+      activeBookings: existing,
+      override: dayOverride,
+      checkPassed: false, // Allow admin to log same-day walk-ins; customer UI enforces passed hours
     });
 
-    if (isConflict) {
+    if (!slotEval.available) {
+      if (slotEval.reason === "Barber Off") {
+        return {
+          success: false,
+          error: `${input.barber} is off duty on ${input.date}. Please choose another specialist or date.`,
+        };
+      }
+      if (slotEval.reason === "Overlap") {
+        return {
+          success: false,
+          error: `Your selected treatment duration (${input.durationMinutes || 60} mins) starting at ${input.time} WIB overlaps with an existing booking or closing time. Please choose another slot.`,
+        };
+      }
       return {
         success: false,
         error: `The ${input.time} WIB slot on ${input.date} is already reserved on our calendar. Please select another time slot.`,
@@ -289,5 +305,139 @@ export async function removeScheduleOverrideAction(
       success: false,
       error: err instanceof Error ? err.message : "Failed to remove schedule override",
     };
+  }
+}
+
+export async function rescheduleBookingAction(input: {
+  id: string;
+  date: string;
+  time: string;
+  barber?: string;
+  enforceTwoHourWindow?: boolean;
+}): Promise<{ success: boolean; booking?: Booking; error?: string }> {
+  try {
+    const existingBooking = await getBookingById(input.id);
+    if (!existingBooking) {
+      return { success: false, error: "Appointment record not found." };
+    }
+
+    if (input.enforceTwoHourWindow) {
+      const apptTime = new Date(`${existingBooking.date}T${existingBooking.time}:00`);
+      if (!isNaN(apptTime.getTime()) && apptTime.getTime() - Date.now() < 2 * 60 * 60 * 1000) {
+        return {
+          success: false,
+          error: "Online rescheduling is locked within 2 hours of your appointment time. Please message us on WhatsApp.",
+        };
+      }
+    }
+
+    const [allBookings, scheduleOverrides] = await Promise.all([
+      getBookings(),
+      getScheduleOverrides(),
+    ]);
+
+    const dayOverride = scheduleOverrides[input.date];
+    const targetBarber = input.barber || existingBooking.barber || "Any Specialist";
+
+    const slotEval = evaluateSlotStatus({
+      date: input.date,
+      slotTime: input.time,
+      durationMinutes: Number(existingBooking.durationMinutes) || 60,
+      barber: targetBarber,
+      activeBookings: allBookings,
+      override: dayOverride,
+      excludeBookingId: input.id,
+      checkPassed: Boolean(input.enforceTwoHourWindow),
+    });
+
+    if (!slotEval.available) {
+      return {
+        success: false,
+        error: `Cannot reschedule to ${input.date} at ${input.time} WIB (${slotEval.reason || "Unavailable"}). Please pick another open slot.`,
+      };
+    }
+
+    const updated = await updateBookingDetails(input.id, {
+      date: input.date,
+      time: input.time,
+      barber: targetBarber,
+    });
+
+    try {
+      revalidatePath("/admin/appointments");
+      revalidatePath("/admin/calendar");
+      revalidatePath("/admin/clients");
+      revalidatePath(`/appointment/${input.id}`);
+      revalidatePath("/book");
+    } catch {
+      // Ignore
+    }
+
+    return { success: true, booking: updated || undefined };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to reschedule appointment",
+    };
+  }
+}
+
+export async function customerCancelBookingAction(input: {
+  id: string;
+  reason?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const existingBooking = await getBookingById(input.id);
+    if (!existingBooking) {
+      return { success: false, error: "Appointment record not found." };
+    }
+
+    const apptTime = new Date(`${existingBooking.date}T${existingBooking.time}:00`);
+    if (!isNaN(apptTime.getTime()) && apptTime.getTime() - Date.now() < 2 * 60 * 60 * 1000) {
+      return {
+        success: false,
+        error: "Online cancellation is locked within 2 hours of your appointment time. Please contact our concierge on WhatsApp.",
+      };
+    }
+
+    return await updateStatusAction(
+      input.id,
+      "cancelled",
+      input.reason?.trim() || "Cancelled by client online"
+    );
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to cancel appointment",
+    };
+  }
+}
+
+export async function findBookingByCodeAction(
+  rawCode: string
+): Promise<{ success: boolean; bookingId?: string; error?: string }> {
+  try {
+    const cleaned = rawCode.replace(/[^a-zA-Z0-9-]/g, "").toUpperCase();
+    if (!cleaned) {
+      return { success: false, error: "Please enter a valid booking code." };
+    }
+
+    const all = await getBookings();
+    const matched = all.find(
+      (b) =>
+        b.id.toUpperCase() === cleaned ||
+        b.id.slice(0, 8).toUpperCase() === cleaned
+    );
+
+    if (!matched) {
+      return {
+        success: false,
+        error: `No reservation found matching code #${cleaned}.`,
+      };
+    }
+
+    return { success: true, bookingId: matched.id };
+  } catch {
+    return { success: false, error: "Failed to look up booking code." };
   }
 }

@@ -14,10 +14,11 @@ import {
   Sparkles,
   FileText,
   Trash2,
+  UserX,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format, parseISO, addDays } from "date-fns";
-import { TIME_SLOTS } from "@/data/servicesData";
+import { TIME_SLOTS, AVAILABLE_BARBERS } from "@/data/servicesData";
 import {
   isSlotClosedByOverride,
   type DayScheduleOverride,
@@ -59,8 +60,14 @@ export function DayScheduleModal({
   const [openTime, setOpenTime] = useState<string>("09:00");
   const [closeTime, setCloseTime] = useState<string>("21:00");
   const [closedSlots, setClosedSlots] = useState<string[]>([]);
+  const [offBarbers, setOffBarbers] = useState<string[]>([]);
   const [note, setNote] = useState<string>("");
   const [isSaving, setIsSaving] = useState<boolean>(false);
+
+  const namedBarbers = useMemo(
+    () => AVAILABLE_BARBERS.filter((b) => b !== "Any Specialist"),
+    []
+  );
 
   // Sync when modal opens with a specific date
   useEffect(() => {
@@ -77,34 +84,42 @@ export function DayScheduleModal({
       setOpenTime("09:00");
       setCloseTime("21:00");
       setClosedSlots([]);
+      setOffBarbers([]);
       setNote("");
     } else if (existing.isClosed) {
       setMode("closed");
       setOpenTime(existing.openTime || "09:00");
       setCloseTime(existing.closeTime || "21:00");
       setClosedSlots(existing.closedSlots || []);
+      setOffBarbers(existing.offBarbers || []);
       setNote(existing.note || "");
     } else {
-      setMode("short");
+      const hasCustomHours =
+        (existing.openTime && existing.openTime !== "09:00") ||
+        (existing.closeTime && existing.closeTime !== "21:00") ||
+        (Array.isArray(existing.closedSlots) && existing.closedSlots.length > 0);
+      setMode(hasCustomHours ? "short" : "regular");
       setOpenTime(existing.openTime || "09:00");
       setCloseTime(existing.closeTime || "21:00");
       setClosedSlots(existing.closedSlots || []);
+      setOffBarbers(existing.offBarbers || []);
       setNote(existing.note || "");
     }
   }, [selectedDate, overrides]);
 
   // Preview of current draft override
   const draftOverride: DayScheduleOverride | null = useMemo(() => {
-    if (mode === "regular") return null;
+    if (mode === "regular" && offBarbers.length === 0 && !note.trim()) return null;
     return {
       date: selectedDate,
       isClosed: mode === "closed",
-      openTime,
-      closeTime,
-      closedSlots,
+      openTime: mode === "regular" ? "09:00" : openTime,
+      closeTime: mode === "regular" ? "21:00" : closeTime,
+      closedSlots: mode === "regular" ? [] : closedSlots,
+      offBarbers,
       note,
     };
-  }, [mode, selectedDate, openTime, closeTime, closedSlots, note]);
+  }, [mode, selectedDate, openTime, closeTime, closedSlots, offBarbers, note]);
 
   const openSlotsCount = useMemo(() => {
     if (mode === "regular") return TIME_SLOTS.length;
@@ -120,11 +135,19 @@ export function DayScheduleModal({
     );
   };
 
+  const toggleOffBarber = (barberName: string) => {
+    setOffBarbers((prev) =>
+      prev.includes(barberName)
+        ? prev.filter((b) => b !== barberName)
+        : [...prev, barberName]
+    );
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      // If mode is regular, remove any existing override for that date
-      if (mode === "regular") {
+      // If mode is regular and no barbers are off and no note, remove any existing override
+      if (mode === "regular" && offBarbers.length === 0 && !note.trim()) {
         if (overrides[selectedDate]) {
           const res = await removeScheduleOverrideAction(selectedDate);
           if (!res.success) {
@@ -136,7 +159,7 @@ export function DayScheduleModal({
           delete next[selectedDate];
           onOverridesChange(next);
         }
-        toast.success(`Restored regular hours (09:00 – 21:00) for ${selectedDate}`);
+        toast.success(`Restored regular hours & full team for ${selectedDate}`);
         setIsSaving(false);
         onClose();
         return;
@@ -155,10 +178,11 @@ export function DayScheduleModal({
 
       const payload: DayScheduleOverride = {
         date: selectedDate,
-        isClosed: mode === "closed" || openSlotsCount === 0,
-        openTime: mode === "closed" ? "09:00" : openTime,
-        closeTime: mode === "closed" ? "21:00" : closeTime,
-        closedSlots: mode === "closed" ? [] : closedSlots,
+        isClosed: mode === "closed" || (mode === "short" && openSlotsCount === 0),
+        openTime: mode === "short" ? openTime : "09:00",
+        closeTime: mode === "short" ? closeTime : "21:00",
+        closedSlots: mode === "short" ? closedSlots : [],
+        offBarbers: mode === "closed" ? [] : offBarbers,
         note: note.trim(),
       };
 
@@ -516,8 +540,57 @@ export function DayScheduleModal({
               </div>
             )}
 
-            {/* 4. Note / Reason Field (shown for Short or Closed mode) */}
-            {mode !== "regular" && (
+            {/* 4. Specialists / Barbers Day-Off Toggle (shown when shop is open) */}
+            {mode !== "closed" && (
+              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-muted flex items-center gap-1.5">
+                    <UserX className="w-3.5 h-3.5 text-gold" />
+                    <span>Specialists / Barbers Off on {selectedDate}</span>
+                  </label>
+                  <span className="text-[10px] font-mono text-muted">
+                    {offBarbers.length === 0
+                      ? "All specialists on duty"
+                      : `${offBarbers.length} specialist(s) marked off`}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {namedBarbers.map((barber) => {
+                    const isOff = offBarbers.includes(barber);
+                    return (
+                      <button
+                        key={barber}
+                        type="button"
+                        onClick={() => toggleOffBarber(barber)}
+                        className={cn(
+                          "px-3 py-2 rounded-lg border text-left text-xs transition flex items-center justify-between cursor-pointer",
+                          isOff
+                            ? "bg-red-500/15 border-red-500/40 text-red-300"
+                            : "bg-white/[0.03] border-white/10 text-foreground hover:bg-white/[0.07]"
+                        )}
+                      >
+                        <span className={cn("truncate pr-2", isOff && "line-through")}>
+                          {barber}
+                        </span>
+                        <span
+                          className={cn(
+                            "text-[9px] font-mono uppercase px-1.5 py-0.5 rounded shrink-0",
+                            isOff
+                              ? "bg-red-500/20 text-red-400 font-bold"
+                              : "bg-emerald-500/15 text-emerald-400"
+                          )}
+                        >
+                          {isOff ? "Off Today" : "On Duty"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 5. Note / Reason Field */}
+            {(mode !== "regular" || offBarbers.length > 0) && (
               <div>
                 <label className="block text-[11px] font-mono uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-gold" />
