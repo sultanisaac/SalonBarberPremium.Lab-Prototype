@@ -26,7 +26,11 @@ import {
   Clock,
   Check,
 } from "lucide-react";
-import { type DayScheduleOverride } from "@/actions/kv";
+import {
+  isDateClosedByGlobalConfig,
+  type DayScheduleOverride,
+  type GlobalStoreScheduleConfig,
+} from "@/actions/kv";
 import { cn } from "@/lib/utils";
 
 interface BookingCalendarProps {
@@ -35,6 +39,7 @@ interface BookingCalendarProps {
   fullyBookedDates?: string[]; // array of YYYY-MM-DD dates that have 0 open slots
   closedDates?: string[]; // array of YYYY-MM-DD dates closed by admin schedule override
   scheduleOverrides?: Record<string, DayScheduleOverride>;
+  globalConfig?: GlobalStoreScheduleConfig | null;
   className?: string;
 }
 
@@ -46,6 +51,7 @@ export function BookingCalendar({
   fullyBookedDates = [],
   closedDates = [],
   scheduleOverrides = {},
+  globalConfig = null,
   className,
 }: BookingCalendarProps) {
   const today = useMemo(() => startOfDay(new Date()), []);
@@ -236,9 +242,11 @@ export function BookingCalendar({
           const isDisabled = isPast || isBeyondLimit;
           const isCurrentDay = isToday(day);
           const isSelected = selectedDate === dateStr;
-          const isClosedDay = closedDates.includes(dateStr);
-          const isFullyBooked = !isClosedDay && fullyBookedDates.includes(dateStr);
           const dayOverride = scheduleOverrides[dateStr];
+          const isClosedDay =
+            closedDates.includes(dateStr) ||
+            isDateClosedByGlobalConfig(dateStr, dayOverride, globalConfig);
+          const isFullyBooked = !isClosedDay && fullyBookedDates.includes(dateStr);
           const hasShortHours = Boolean(
             dayOverride && !dayOverride.isClosed && !isClosedDay
           );

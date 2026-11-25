@@ -1,24 +1,23 @@
 // src/components/ClientsTable.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Search,
   Mail,
   Phone,
-  Calendar as CalendarIcon,
   Clock,
   X,
-  User,
   Scissors,
   MessageSquare,
-  ExternalLink,
   ChevronRight,
-  ShieldCheck,
+  Plus,
+  Crown,
 } from "lucide-react";
 import { FadeIn } from "@/components/Animations";
 import { type Booking } from "@/actions/kv";
 import { BookingModal } from "@/components/BookingModal";
+import { CreateAppointmentModal } from "@/components/CreateAppointmentModal";
 import { getWhatsAppAppointmentUrl } from "@/lib/whatsapp";
 import { formatIDR } from "@/data/servicesData";
 
@@ -36,7 +35,11 @@ function formatDate(dateStr: string) {
   const parts = dateStr.split("-");
   if (parts.length !== 3) return dateStr;
 
-  const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+  const date = new Date(
+    parseInt(parts[0]),
+    parseInt(parts[1]) - 1,
+    parseInt(parts[2])
+  );
   const month = date.toLocaleDateString("en-US", { month: "long" });
   const day = date.getDate();
   const year = date.getFullYear();
@@ -48,17 +51,34 @@ function formatDate(dateStr: string) {
   return `${month} ${day}${ordinal} ${year}`;
 }
 
-export function ClientsTable({ clients }: { clients: ClientData[] }) {
+export function ClientsTable({ clients: initialClients }: { clients: ClientData[] }) {
+  const [clients, setClients] = useState<ClientData[]>(initialClients);
   const [search, setSearch] = useState("");
   const [selectedClient, setSelectedClient] = useState<ClientData | null>(null);
   const [inspectBooking, setInspectBooking] = useState<Booking | null>(null);
+  const [bookAgainClient, setBookAgainClient] = useState<ClientData | null>(null);
 
-  const filteredClients = clients.filter(
-    (c) =>
-      (c.name || "").toLowerCase().includes(search.toLowerCase()) ||
-      (c.email || "").toLowerCase().includes(search.toLowerCase()) ||
-      (c.phone || "").toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredClients = useMemo(() => {
+    return clients.filter(
+      (c) =>
+        (c.name || "").toLowerCase().includes(search.toLowerCase()) ||
+        (c.email || "").toLowerCase().includes(search.toLowerCase()) ||
+        (c.phone || "").toLowerCase().includes(search.toLowerCase())
+    );
+  }, [clients, search]);
+
+  const getClientSpend = (client: ClientData) => {
+    return (client.bookings || [])
+      .filter((b) => b.status === "confirmed" || b.status === "completed")
+      .reduce((sum, b) => sum + (Number(b.totalPrice) || 0), 0);
+  };
+
+  const getPreferredBarber = (client: ClientData) => {
+    const firstWithBarber = (client.bookings || []).find(
+      (b) => b.barber && b.barber !== "Any Specialist"
+    );
+    return firstWithBarber?.barber || "Any Specialist";
+  };
 
   return (
     <>
@@ -81,34 +101,59 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
             No clients found.
           </div>
         ) : (
-          filteredClients.map((client, idx) => (
-            <FadeIn key={client.email} delay={idx * 0.05} className="h-full">
-              <div
-                onClick={() => setSelectedClient(client)}
-                className="glass-card p-4 md:p-6 h-full flex flex-col justify-between cursor-pointer hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:border-gold/30 transition-all group"
-              >
-                <div>
-                  <h3 className="text-lg md:text-xl font-display text-gold group-hover:text-gold-light transition-colors mb-1 truncate">
-                    {client.name}
-                  </h3>
-                  <div className="text-xs md:text-sm text-muted font-mono truncate">{client.email}</div>
-                </div>
+          filteredClients.map((client, idx) => {
+            const totalSpend = getClientSpend(client);
+            const isVip = client.totalBookings >= 3 || totalSpend >= 300000;
 
-                <div className="mt-4 md:mt-6 pt-3 md:pt-4 border-t border-white/10 flex items-center justify-between">
-                  <div className="text-[10px] md:text-xs text-muted uppercase tracking-wider font-mono">
-                    Bookings
+            return (
+              <FadeIn key={client.email} delay={idx * 0.05} className="h-full">
+                <div
+                  onClick={() => setSelectedClient(client)}
+                  className="glass-card p-4 md:p-6 h-full flex flex-col justify-between cursor-pointer hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:border-gold/30 transition-all group"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <h3 className="text-lg md:text-xl font-display text-gold group-hover:text-gold-light transition-colors truncate">
+                        {client.name}
+                      </h3>
+                      {isVip && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-gold text-[10px] font-mono font-bold uppercase shrink-0">
+                          <Crown className="w-2.5 h-2.5" />
+                          <span>VIP</span>
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs md:text-sm text-muted font-mono truncate">
+                      {client.email}
+                    </div>
+                    {client.phone && (
+                      <div className="text-xs text-muted/70 font-mono mt-0.5 truncate">
+                        {client.phone}
+                      </div>
+                    )}
                   </div>
-                  <div className="bg-white/5 text-gold font-bold px-2 py-0.5 md:px-3 md:py-1 rounded-full text-xs md:text-sm">
-                    {client.totalBookings}
+
+                  <div className="mt-4 md:mt-6 pt-3 md:pt-4 border-t border-white/10 flex items-center justify-between">
+                    <div>
+                      <div className="text-[10px] text-muted uppercase tracking-wider font-mono">
+                        Total Spend
+                      </div>
+                      <div className="text-xs md:text-sm font-mono font-bold text-gold">
+                        {formatIDR(totalSpend)}
+                      </div>
+                    </div>
+                    <div className="bg-white/5 text-foreground font-mono font-bold px-2.5 py-1 rounded-full text-xs border border-white/10">
+                      {client.totalBookings} {client.totalBookings === 1 ? "Visit" : "Visits"}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </FadeIn>
-          ))
+              </FadeIn>
+            );
+          })
         )}
       </div>
 
-      {/* Client Profile Modal with FULL Appointment Records */}
+      {/* Client Profile Modal with FULL Appointment Records + 1-Click Book Again */}
       {selectedClient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
@@ -126,37 +171,73 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
             </button>
 
             {/* Profile Header */}
-            <div className="flex items-center gap-4 pb-5 mb-5 border-b border-white/10">
-              <div className="w-14 h-14 bg-gradient-to-br from-gold/25 to-gold/5 border border-gold/40 rounded-full flex items-center justify-center shrink-0">
-                <span className="text-2xl font-display text-gold font-bold uppercase">
-                  {selectedClient.name.charAt(0)}
-                </span>
-              </div>
-              <div className="flex flex-col">
-                <h2 className="text-2xl font-display text-white font-bold">{selectedClient.name}</h2>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted mt-1 font-mono">
-                  <span className="flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-gold/70" />
-                    <span>{selectedClient.email}</span>
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-gold/70" />
-                    <span>{selectedClient.phone}</span>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-white/10 pr-8">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 bg-gradient-to-br from-gold/25 to-gold/5 border border-gold/40 rounded-full flex items-center justify-center shrink-0">
+                  <span className="text-2xl font-display text-gold font-bold uppercase">
+                    {selectedClient.name.charAt(0)}
                   </span>
                 </div>
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-2xl font-display text-white font-bold">
+                      {selectedClient.name}
+                    </h2>
+                    {(selectedClient.totalBookings >= 3 ||
+                      getClientSpend(selectedClient) >= 300000) && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-gold text-[10px] font-mono font-bold uppercase">
+                        <Crown className="w-3 h-3" />
+                        <span>VIP Client</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted mt-1 font-mono">
+                    <span className="flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-gold/70" />
+                      <span>{selectedClient.email}</span>
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-gold/70" />
+                      <span>{selectedClient.phone}</span>
+                    </span>
+                  </div>
+                </div>
               </div>
+
+              {/* 1-Click Book Again Button */}
+              <button
+                type="button"
+                onClick={() => setBookAgainClient(selectedClient)}
+                className="px-3.5 py-2 rounded-xl bg-gold text-background hover:bg-gold/90 text-xs font-bold flex items-center gap-1.5 transition shadow cursor-pointer self-start sm:self-auto shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Book Again</span>
+              </button>
             </div>
 
             {/* Quick Metrics */}
-            <div className="grid grid-cols-2 gap-3 mb-6">
+            <div className="grid grid-cols-3 gap-3 mb-6">
               <div className="p-3 rounded-xl bg-white/5 border border-white/5">
-                <span className="text-[10px] font-mono text-muted uppercase block">Total Reservations</span>
-                <span className="text-lg font-display text-gold font-bold">
-                  {selectedClient.totalBookings} {selectedClient.totalBookings === 1 ? "Visit" : "Visits"}
+                <span className="text-[10px] font-mono text-muted uppercase block">
+                  Total Visits
+                </span>
+                <span className="text-base font-display text-gold font-bold">
+                  {selectedClient.totalBookings}{" "}
+                  {selectedClient.totalBookings === 1 ? "Visit" : "Visits"}
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/5">
-                <span className="text-[10px] font-mono text-muted uppercase block">Last Recorded Visit</span>
+                <span className="text-[10px] font-mono text-muted uppercase block">
+                  Lifetime Spend
+                </span>
+                <span className="text-base font-mono text-gold font-bold">
+                  {formatIDR(getClientSpend(selectedClient))}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-white/5 border border-white/5">
+                <span className="text-[10px] font-mono text-muted uppercase block">
+                  Last Visit
+                </span>
                 <span className="text-xs text-foreground font-medium block mt-1">
                   {formatDate(selectedClient.lastVisit)}
                 </span>
@@ -168,14 +249,18 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-display font-bold text-gold uppercase tracking-wider flex items-center gap-2">
                   <Scissors className="w-4 h-4" />
-                  <span>All Appointment Records ({selectedClient.bookings?.length || 0})</span>
+                  <span>
+                    All Appointment Records ({selectedClient.bookings?.length || 0})
+                  </span>
                 </h3>
                 <span className="text-[11px] font-mono text-muted">Newest First</span>
               </div>
 
               <div className="flex flex-col gap-2.5 max-h-72 overflow-y-auto pr-1">
-                {(!selectedClient.bookings || selectedClient.bookings.length === 0) ? (
-                  <p className="text-xs text-muted text-center py-6">No historical records available.</p>
+                {!selectedClient.bookings || selectedClient.bookings.length === 0 ? (
+                  <p className="text-xs text-muted text-center py-6">
+                    No historical records available.
+                  </p>
                 ) : (
                   selectedClient.bookings.map((b) => (
                     <div
@@ -190,15 +275,15 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
                           <span className="text-[11px] font-mono text-muted flex items-center gap-1.5 mt-0.5">
                             <Clock className="w-3 h-3 text-gold/70" />
                             <span>
-                              {b.date} at {b.time} WIB
+                              {b.date} at {b.time} WIB ({b.durationMinutes || 60}m)
                             </span>
-                            {b.barber && <span>• Specialist: {b.barber}</span>}
+                            {b.barber && <span>• {b.barber}</span>}
                           </span>
                         </div>
 
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider shrink-0 ${
-                            b.status === "confirmed"
+                            b.status === "confirmed" || b.status === "completed"
                               ? "bg-green-500/15 text-green-400 border border-green-500/30"
                               : b.status === "pending"
                               ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
@@ -211,7 +296,13 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
 
                       {b.moreInfo && (
                         <p className="text-[11px] text-foreground/80 bg-white/5 p-2 rounded-lg border border-white/5 italic">
-                          Notes: {b.moreInfo}
+                          Client Notes: {b.moreInfo}
+                        </p>
+                      )}
+
+                      {b.adminNotes && (
+                        <p className="text-[11px] text-gold bg-gold/10 p-2 rounded-lg border border-gold/25">
+                          Staff Notes: {b.adminNotes}
                         </p>
                       )}
 
@@ -223,7 +314,9 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
 
                       <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs">
                         <span className="font-mono text-gold text-xs">
-                          {b.totalPrice ? formatIDR(b.totalPrice) : `#${b.id.slice(0, 8).toUpperCase()}`}
+                          {b.totalPrice
+                            ? formatIDR(b.totalPrice)
+                            : `#${b.id.slice(0, 8).toUpperCase()}`}
                         </span>
 
                         <div className="flex items-center gap-2">
@@ -279,8 +372,52 @@ export function ClientsTable({ clients }: { clients: ClientData[] }) {
         <BookingModal
           booking={inspectBooking}
           onClose={() => setInspectBooking(null)}
+          onUpdated={(updated) => {
+            setInspectBooking(updated);
+            if (selectedClient) {
+              const nextBookings = selectedClient.bookings.map((b) =>
+                b.id === updated.id ? updated : b
+              );
+              const nextClient = { ...selectedClient, bookings: nextBookings };
+              setSelectedClient(nextClient);
+              setClients((prev) =>
+                prev.map((c) => (c.email === nextClient.email ? nextClient : c))
+              );
+            }
+          }}
         />
       )}
+
+      {/* Pre-filled CreateAppointmentModal for "Book Again" */}
+      <CreateAppointmentModal
+        isOpen={Boolean(bookAgainClient)}
+        onClose={() => setBookAgainClient(null)}
+        initialClient={
+          bookAgainClient
+            ? {
+                name: bookAgainClient.name,
+                email: bookAgainClient.email,
+                phone: bookAgainClient.phone,
+                barber: getPreferredBarber(bookAgainClient),
+              }
+            : undefined
+        }
+        onCreated={(newBooking) => {
+          if (selectedClient && selectedClient.email === newBooking.email) {
+            const nextClient: ClientData = {
+              ...selectedClient,
+              totalBookings: selectedClient.totalBookings + 1,
+              lastVisit: newBooking.date,
+              bookings: [newBooking, ...selectedClient.bookings],
+            };
+            setSelectedClient(nextClient);
+            setClients((prev) =>
+              prev.map((c) => (c.email === nextClient.email ? nextClient : c))
+            );
+          }
+          setBookAgainClient(null);
+        }}
+      />
     </>
   );
 }

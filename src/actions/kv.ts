@@ -10,7 +10,8 @@ export type Booking = {
   time: string; // HH:mm
   phone: string;
   moreInfo?: string;
-  status: "pending" | "confirmed" | "declined" | "cancelled";
+  adminNotes?: string;
+  status: "pending" | "confirmed" | "declined" | "cancelled" | "completed" | "no-show";
   cancelReason?: string;
   totalPrice?: number;
   durationMinutes?: number;
@@ -214,7 +215,12 @@ export async function updateBookingStatus(
 
 export async function updateBookingDetails(
   id: string,
-  updates: Partial<Pick<Booking, "date" | "time" | "barber" | "status" | "cancelReason" | "moreInfo">>
+  updates: Partial<
+    Pick<
+      Booking,
+      "date" | "time" | "barber" | "status" | "cancelReason" | "moreInfo" | "adminNotes"
+    >
+  >
 ): Promise<Booking | null> {
   const existing = await getBookingById(id);
   if (!existing) return null;
@@ -239,8 +245,15 @@ export async function deleteBooking(id: string): Promise<void> {
 }
 
 // ============================================================================
-// Store Schedule Overrides (Closed Days, Short Hours & Barber Day-Offs)
+// Store Schedule Overrides (Closed Days, Short Hours & Per-Barber Schedules)
 // ============================================================================
+
+export type BarberDaySchedule = {
+  isOff?: boolean;
+  openTime?: string; // e.g. "10:00"
+  closeTime?: string; // e.g. "16:00"
+  closedSlots?: string[]; // specific blocked hours for this barber
+};
 
 export type DayScheduleOverride = {
   date: string; // YYYY-MM-DD
@@ -249,11 +262,95 @@ export type DayScheduleOverride = {
   closeTime: string; // e.g. "15:00" (default "21:00", last bookable slot)
   closedSlots?: string[]; // optional specific closed hours e.g. ["13:00"]
   offBarbers?: string[]; // optional barbers off duty on this date
+  barberSchedules?: Record<string, BarberDaySchedule>; // per-barber custom hours
   note?: string; // optional label e.g. "Public Holiday" or "Short Day"
   updatedAt?: string;
 };
 
+export type GlobalStoreScheduleConfig = {
+  defaultOpenTime: string; // default "09:00"
+  defaultCloseTime: string; // default "21:00"
+  weeklyClosedDays: number[]; // 0 = Sun, 1 = Mon, ... 6 = Sat
+  updatedAt?: string;
+};
+
 let mockScheduleOverrides: Record<string, DayScheduleOverride> = {};
+let mockGlobalStoreConfig: GlobalStoreScheduleConfig = {
+  defaultOpenTime: "09:00",
+  defaultCloseTime: "21:00",
+  weeklyClosedDays: [],
+};
+
+export async function getGlobalStoreConfig(): Promise<GlobalStoreScheduleConfig> {
+  if (!KV_REST_API_URL || !KV_REST_API_TOKEN) {
+    return { ...mockGlobalStoreConfig };
+  }
+
+  const raw = await kvRequest("GET", ["schedule:global_config"]);
+  if (!raw) {
+    return { ...mockGlobalStoreConfig };
+  }
+
+  try {
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return {
+      defaultOpenTime: parsed.defaultOpenTime || "09:00",
+      defaultCloseTime: parsed.defaultCloseTime || "21:00",
+      weeklyClosedDays: Array.isArray(parsed.weeklyClosedDays)
+        ? parsed.weeklyClosedDays.map(Number)
+        : [],
+      updatedAt: parsed.updatedAt,
+    };
+  } catch {
+    return { ...mockGlobalStoreConfig };
+  }
+}
+
+export async function saveGlobalStoreConfig(
+  config: GlobalStoreScheduleConfig
+): Promise<void> {
+  const normalized: GlobalStoreScheduleConfig = {
+    defaultOpenTime: config.defaultOpenTime || "09:00",
+    defaultCloseTime: config.defaultCloseTime || "21:00",
+    weeklyClosedDays: Array.isArray(config.weeklyClosedDays)
+      ? config.weeklyClosedDays.map(Number)
+      : [],
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (!KV_REST_API_URL || !KV_REST_API_TOKEN) {
+    mockGlobalStoreConfig = normalized;
+    return;
+  }
+
+  await kvRequest("SET", ["schedule:global_config", JSON.stringify(normalized)]);
+}
+
+/**
+ * Checks if a date (YYYY-MM-DD) falls on a weekly recurring closed weekday
+ * (unless explicitly overridden by a non-closed DayScheduleOverride).
+ */
+export function isDateClosedByGlobalConfig(
+  dateStr: string,
+  override?: DayScheduleOverride | null,
+  globalConfig?: GlobalStoreScheduleConfig | null
+): boolean {
+  if (override) {
+    return Boolean(override.isClosed);
+  }
+  if (!globalConfig || !Array.isArray(globalConfig.weeklyClosedDays)) {
+    return false;
+  }
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return false;
+  const d = new Date(
+    parseInt(parts[0], 10),
+    parseInt(parts[1], 10) - 1,
+    parseInt(parts[2], 10)
+  );
+  if (isNaN(d.getTime())) return false;
+  return globalConfig.weeklyClosedDays.includes(d.getDay());
+}
 
 /**
  * Returns all integer hours occupied by a booking based on its start time and durationMinutes.
@@ -296,23 +393,30 @@ export function isSlotPassedForDate(dateStr: string, slotTime: string): boolean 
 
 /**
  * Pure helper to determine whether a specific time slot (e.g. "09:00" or "9:00")
- * is closed according to a DayScheduleOverride rule.
+ * is closed according to a DayScheduleOverride rule and/or GlobalStoreScheduleConfig.
  */
 export function isSlotClosedByOverride(
   slotTime: string,
-  override?: DayScheduleOverride | null
+  override?: DayScheduleOverride | null,
+  globalConfig?: GlobalStoreScheduleConfig | null,
+  dateStr?: string
 ): boolean {
-  if (!override) return false;
-  if (override.isClosed) return true;
+  if (override?.isClosed) return true;
+  if (!override && dateStr && isDateClosedByGlobalConfig(dateStr, override, globalConfig)) {
+    return true;
+  }
 
   const slotHour = parseInt(slotTime.split(":")[0], 10);
-  const openHour = parseInt((override.openTime || "09:00").split(":")[0], 10);
-  const closeHour = parseInt((override.closeTime || "21:00").split(":")[0], 10);
+  const effectiveOpen = override?.openTime || globalConfig?.defaultOpenTime || "09:00";
+  const effectiveClose = override?.closeTime || globalConfig?.defaultCloseTime || "21:00";
+
+  const openHour = parseInt(effectiveOpen.split(":")[0], 10);
+  const closeHour = parseInt(effectiveClose.split(":")[0], 10);
 
   if (!isNaN(slotHour) && !isNaN(openHour) && slotHour < openHour) return true;
   if (!isNaN(slotHour) && !isNaN(closeHour) && slotHour > closeHour) return true;
 
-  if (Array.isArray(override.closedSlots) && override.closedSlots.length > 0) {
+  if (override && Array.isArray(override.closedSlots) && override.closedSlots.length > 0) {
     const isExplicitlyClosed = override.closedSlots.some(
       (cs) => parseInt(cs.split(":")[0], 10) === slotHour
     );
@@ -323,10 +427,66 @@ export function isSlotClosedByOverride(
 }
 
 /**
+ * Checks whether a specific barber is off or closed at a given slot hour on a date.
+ */
+export function isSlotClosedForBarber(
+  slotTime: string,
+  barber: string | undefined,
+  override?: DayScheduleOverride | null,
+  globalConfig?: GlobalStoreScheduleConfig | null,
+  dateStr?: string
+): { closed: boolean; reason?: "Closed" | "Barber Off" } {
+  if (isSlotClosedByOverride(slotTime, override, globalConfig, dateStr)) {
+    return { closed: true, reason: "Closed" };
+  }
+
+  if (!barber || barber === "Any Specialist" || !override) {
+    return { closed: false };
+  }
+
+  if (Array.isArray(override.offBarbers) && override.offBarbers.includes(barber)) {
+    return { closed: true, reason: "Barber Off" };
+  }
+
+  const bSched = override.barberSchedules?.[barber];
+  if (!bSched) return { closed: false };
+
+  if (bSched.isOff) {
+    return { closed: true, reason: "Barber Off" };
+  }
+
+  const slotHour = parseInt(slotTime.split(":")[0], 10);
+  if (bSched.openTime) {
+    const bOpen = parseInt(bSched.openTime.split(":")[0], 10);
+    if (!isNaN(slotHour) && !isNaN(bOpen) && slotHour < bOpen) {
+      return { closed: true, reason: "Barber Off" };
+    }
+  }
+  if (bSched.closeTime) {
+    const bClose = parseInt(bSched.closeTime.split(":")[0], 10);
+    if (!isNaN(slotHour) && !isNaN(bClose) && slotHour > bClose) {
+      return { closed: true, reason: "Barber Off" };
+    }
+  }
+  if (Array.isArray(bSched.closedSlots) && bSched.closedSlots.length > 0) {
+    const blocked = bSched.closedSlots.some(
+      (cs) => parseInt(cs.split(":")[0], 10) === slotHour
+    );
+    if (blocked) {
+      return { closed: true, reason: "Barber Off" };
+    }
+  }
+
+  return { closed: false };
+}
+
+/**
  * Checks whether a booking conflicts with a target barber selection.
- * - If customer chose "Any Specialist", any active booking at that hour blocks the slot.
- * - If customer chose a specific barber (e.g. "Arif Rahman"), only bookings with "Arif Rahman"
- *   or "Any Specialist" block that barber, allowing parallel bookings with other specialists!
+ * - If customer chose a specific barber (e.g. "Dina Kusuma"), ONLY bookings with
+ *   "Dina Kusuma" or general "Any Specialist" locks conflict with Dina — so if
+ *   "Arif Rahman" is booked at 13:00, 13:00 remains OPEN for Dina Kusuma!
+ * - If customer chose "Any Specialist", any booking with "Any Specialist" conflicts,
+ *   OR if a specific barber was booked, we check if the customer picked that barber.
  */
 export function doesBookingConflictWithBarber(
   existingBarber: string | undefined,
@@ -344,8 +504,8 @@ export function doesBookingConflictWithBarber(
 /**
  * Comprehensive slot evaluator supporting:
  * 1. Passed same-day hours
- * 2. Store schedule overrides (Closed All Day / Short Hours / Midday Breaks)
- * 3. Barber Day-Offs
+ * 2. Store schedule overrides & Global default hours / weekly closed days
+ * 3. Per-Barber custom working hours & Barber Day-Offs
  * 4. Multi-hour treatment duration blocking & Per-Barber conflict detection
  */
 export function evaluateSlotStatus(params: {
@@ -355,11 +515,13 @@ export function evaluateSlotStatus(params: {
   barber?: string;
   activeBookings: Booking[];
   override?: DayScheduleOverride | null;
+  globalConfig?: GlobalStoreScheduleConfig | null;
   excludeBookingId?: string;
   checkPassed?: boolean;
 }): {
   available: boolean;
   reason?: "Passed" | "Closed" | "Barber Off" | "Booked" | "Overlap";
+  busyBarbers?: string[];
 } {
   const {
     date,
@@ -368,31 +530,29 @@ export function evaluateSlotStatus(params: {
     barber = "Any Specialist",
     activeBookings,
     override,
+    globalConfig,
     excludeBookingId,
     checkPassed = true,
   } = params;
 
-  // 1. Check if the store is closed at this starting hour
-  if (isSlotClosedByOverride(slotTime, override)) {
-    return { available: false, reason: "Closed" };
+  // 1. Check store & barber operating hours at starting slot
+  const startClosedCheck = isSlotClosedForBarber(
+    slotTime,
+    barber,
+    override,
+    globalConfig,
+    date
+  );
+  if (startClosedCheck.closed) {
+    return { available: false, reason: startClosedCheck.reason || "Closed" };
   }
 
-  // 2. Check if the selected barber is off today
-  if (
-    barber &&
-    barber !== "Any Specialist" &&
-    Array.isArray(override?.offBarbers) &&
-    override!.offBarbers.includes(barber)
-  ) {
-    return { available: false, reason: "Barber Off" };
-  }
-
-  // 3. Check if the slot has already passed today
+  // 2. Check if the slot has already passed today
   if (checkPassed && isSlotPassedForDate(date, slotTime)) {
     return { available: false, reason: "Passed" };
   }
 
-  // 4. Multi-hour duration check across all required consecutive hours
+  // 3. Multi-hour duration check across all required consecutive hours
   const requiredHours = getBookingOccupiedHours(slotTime, durationMinutes);
   const dayBookings = activeBookings.filter(
     (b) =>
@@ -401,15 +561,36 @@ export function evaluateSlotStatus(params: {
       (b.status === "confirmed" || b.status === "pending")
   );
 
+  // Collect busy barbers at the starting hour for UI hints
+  const startHour = requiredHours[0];
+  const busyBarbers = Array.from(
+    new Set(
+      dayBookings
+        .filter((b) =>
+          getBookingOccupiedHours(b.time, Number(b.durationMinutes) || 60).includes(
+            startHour
+          )
+        )
+        .map((b) => b.barber || "Any Specialist")
+    )
+  );
+
   for (let idx = 0; idx < requiredHours.length; idx++) {
     const h = requiredHours[idx];
     const hStr = `${h < 10 ? "0" : ""}${h}:00`;
 
-    // Exceeds closing hour (21:00 is last 1-hour slot) or hits a closed hour
-    if (h > 21 || isSlotClosedByOverride(hStr, override)) {
+    const hourClosedCheck = isSlotClosedForBarber(
+      hStr,
+      barber,
+      override,
+      globalConfig,
+      date
+    );
+    if (h > 21 || hourClosedCheck.closed) {
       return {
         available: false,
-        reason: idx === 0 ? "Closed" : "Overlap",
+        reason: idx === 0 ? hourClosedCheck.reason || "Closed" : "Overlap",
+        busyBarbers,
       };
     }
 
@@ -424,11 +605,12 @@ export function evaluateSlotStatus(params: {
       return {
         available: false,
         reason: idx === 0 ? "Booked" : "Overlap",
+        busyBarbers,
       };
     }
   }
 
-  return { available: true };
+  return { available: true, busyBarbers };
 }
 
 export async function getScheduleOverrides(): Promise<Record<string, DayScheduleOverride>> {
@@ -478,6 +660,10 @@ export async function saveScheduleOverride(override: DayScheduleOverride): Promi
     closeTime: override.closeTime || "21:00",
     closedSlots: Array.isArray(override.closedSlots) ? override.closedSlots : [],
     offBarbers: Array.isArray(override.offBarbers) ? override.offBarbers : [],
+    barberSchedules:
+      override.barberSchedules && typeof override.barberSchedules === "object"
+        ? override.barberSchedules
+        : {},
     note: override.note?.trim() || "",
     updatedAt: new Date().toISOString(),
   };

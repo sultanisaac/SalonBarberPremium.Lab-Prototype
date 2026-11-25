@@ -3,13 +3,15 @@
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { format, startOfWeek, addDays, isSameDay, parseISO, startOfMonth, endOfMonth, endOfWeek, addMonths } from "date-fns";
-import { ChevronLeft, ChevronRight, Filter, Plus, Clock, Ban } from "lucide-react";
+import { ChevronLeft, ChevronRight, Filter, Plus, Clock, Ban, User } from "lucide-react";
 import {
   isSlotClosedByOverride,
+  isSlotClosedForBarber,
   getBookingOccupiedHours,
   type Booking,
   type DayScheduleOverride,
 } from "@/actions/kv";
+import { AVAILABLE_BARBERS } from "@/data/servicesData";
 import { BookingModal } from "./BookingModal";
 import { CreateAppointmentModal } from "./CreateAppointmentModal";
 import { DayScheduleModal } from "./DayScheduleModal";
@@ -47,6 +49,7 @@ export default function Calendar({ initialBookings, initialOverrides = {} }: Cal
 
   const [viewMode, setViewMode] = useState<"daily" | "weekly" | "monthly">("weekly");
   const [filterMode, setFilterMode] = useState<"all" | "pending" | "confirmed" | "declined">("all");
+  const [selectedBarberFilter, setSelectedBarberFilter] = useState<string>("all");
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const filterDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -105,9 +108,15 @@ export default function Calendar({ initialBookings, initialOverrides = {} }: Cal
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const filteredBookings = bookings.filter(b => {
-    if (filterMode === "all") return true;
-    return b.status === filterMode;
+  const filteredBookings = bookings.filter((b) => {
+    if (filterMode !== "all" && b.status !== filterMode) return false;
+    if (
+      selectedBarberFilter !== "all" &&
+      (b.barber || "Any Specialist") !== selectedBarberFilter
+    ) {
+      return false;
+    }
+    return true;
   });
 
   const startDate = startOfWeek(currentDate, { weekStartsOn: 1 });
@@ -197,6 +206,26 @@ export default function Calendar({ initialBookings, initialOverrides = {} }: Cal
           </div>
           
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
+            {/* Specialist / Barber Calendar Filter */}
+            <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 shrink-0">
+              <User className="w-3.5 h-3.5 text-gold shrink-0" />
+              <select
+                value={selectedBarberFilter}
+                onChange={(e) => setSelectedBarberFilter(e.target.value)}
+                className="bg-transparent text-xs font-medium text-foreground focus:outline-none cursor-pointer max-w-[150px]"
+                title="Filter calendar by specialist / barber"
+              >
+                <option value="all" className="bg-[#121214]">
+                  All Specialists
+                </option>
+                {AVAILABLE_BARBERS.map((barber) => (
+                  <option key={barber} value={barber} className="bg-[#121214]">
+                    {barber.split(" (")[0]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Store Hours & Closures Button */}
             <button
               type="button"
@@ -242,6 +271,14 @@ export default function Calendar({ initialBookings, initialOverrides = {} }: Cal
             </div>
             
             <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCurrentDate(new Date())}
+                className="px-2.5 py-1.5 text-xs font-mono font-semibold rounded-md bg-white/5 hover:bg-gold/15 text-gold border border-white/10 transition-colors cursor-pointer"
+                title="Jump to Today"
+              >
+                Today
+              </button>
               <button onClick={handlePrevWeek} className="p-1.5 md:p-2 hover:bg-white/10 rounded-md text-foreground transition-colors">
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -536,7 +573,14 @@ export default function Calendar({ initialBookings, initialOverrides = {} }: Cal
                     {weekDays.map((day, j) => {
                       const dayStr = format(day, "yyyy-MM-dd");
                       const dayOverride = overrides[dayStr];
-                      const isClosedSlot = isSlotClosedByOverride(time, dayOverride);
+                      const isClosedSlot =
+                        selectedBarberFilter !== "all"
+                          ? isSlotClosedForBarber(
+                              time,
+                              selectedBarberFilter,
+                              dayOverride
+                            ).closed
+                          : isSlotClosedByOverride(time, dayOverride);
                       const cellBookings = getBookingsForDateTime(day, time);
                       
                       return (

@@ -17,6 +17,10 @@ import {
   Phone,
   Mail,
   MapPin,
+  Clock,
+  Calendar as CalendarIcon,
+  Save,
+  Loader2,
 } from "lucide-react";
 import {
   NOTIFICATION_PRESETS,
@@ -32,8 +36,24 @@ import {
   deleteCustomSound,
   type CustomSoundInfo,
 } from "@/lib/notificationSound";
+import {
+  fetchGlobalStoreConfigAction,
+  saveGlobalStoreConfigAction,
+} from "@/actions/booking";
+import { TIME_SLOTS } from "@/data/servicesData";
 import { BRAND_CONFIG } from "@/config/brand";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+const WEEKDAYS_LIST = [
+  { day: 1, label: "Monday" },
+  { day: 2, label: "Tuesday" },
+  { day: 3, label: "Wednesday" },
+  { day: 4, label: "Thursday" },
+  { day: 5, label: "Friday" },
+  { day: 6, label: "Saturday" },
+  { day: 0, label: "Sunday" },
+];
 
 export function SettingsClient() {
   const [activeSound, setActiveSound] = useState("chime");
@@ -47,10 +67,28 @@ export function SettingsClient() {
   const [confirmPin, setConfirmPin] = useState("");
   const [pinMessage, setPinMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
+  // Global Default Store Hours & Weekly Recurring Closed Days state
+  const [defaultOpenTime, setDefaultOpenTime] = useState("09:00");
+  const [defaultCloseTime, setDefaultCloseTime] = useState("21:00");
+  const [weeklyClosedDays, setWeeklyClosedDays] = useState<number[]>([]);
+  const [isSavingGlobalSchedule, setIsSavingGlobalSchedule] = useState(false);
+
   useEffect(() => {
     setActiveSound(getActiveSoundId());
     setMuted(isSoundMuted());
     setCustomSound(getCustomSound());
+
+    fetchGlobalStoreConfigAction()
+      .then((cfg) => {
+        if (cfg) {
+          setDefaultOpenTime(cfg.defaultOpenTime || "09:00");
+          setDefaultCloseTime(cfg.defaultCloseTime || "21:00");
+          setWeeklyClosedDays(
+            Array.isArray(cfg.weeklyClosedDays) ? cfg.weeklyClosedDays : []
+          );
+        }
+      })
+      .catch(() => {});
 
     const unsub = subscribeAudioPlayback((isPlaying, soundId) => {
       setPlayingId(isPlaying ? soundId || "audio" : null);
@@ -58,6 +96,41 @@ export function SettingsClient() {
 
     return () => unsub();
   }, []);
+
+  const toggleWeeklyClosedDay = (dayNum: number) => {
+    setWeeklyClosedDays((prev) =>
+      prev.includes(dayNum)
+        ? prev.filter((d) => d !== dayNum)
+        : [...prev, dayNum]
+    );
+  };
+
+  const handleSaveGlobalSchedule = async () => {
+    const openH = parseInt(defaultOpenTime.split(":")[0], 10);
+    const closeH = parseInt(defaultCloseTime.split(":")[0], 10);
+    if (openH > closeH) {
+      toast.error("Default opening time must be earlier than closing time.");
+      return;
+    }
+
+    setIsSavingGlobalSchedule(true);
+    try {
+      const res = await saveGlobalStoreConfigAction({
+        defaultOpenTime,
+        defaultCloseTime,
+        weeklyClosedDays,
+      });
+      if (res.success) {
+        toast.success(
+          "Default store hours & weekly recurring closed days saved and synced with /book!"
+        );
+      } else {
+        toast.error(res.error || "Failed to save default store hours");
+      }
+    } finally {
+      setIsSavingGlobalSchedule(false);
+    }
+  };
 
   const handleSelectSound = (id: string) => {
     setActiveSoundId(id);
@@ -368,7 +441,109 @@ export function SettingsClient() {
         </form>
       </section>
 
-      {/* 3. Salon Brand & Location Parameters */}
+      {/* 3. Default Store Hours & Weekly Recurring Closed Days */}
+      <section className="glass-card p-6 md:p-8 border border-white/10">
+        <div className="mb-6 pb-4 border-b border-white/10">
+          <h2 className="text-xl font-display text-gold flex items-center gap-2">
+            <Clock className="w-5 h-5" />
+            <span>Default Store Operating Hours & Weekly Recurring Closures</span>
+          </h2>
+          <p className="text-xs text-muted mt-1">
+            Set standard daily operating hours and any recurring weekly closed day (synced live with /book). Specific date overrides can still be set in /admin/calendar.
+          </p>
+        </div>
+
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
+            <div>
+              <label className="block text-xs font-mono text-muted uppercase tracking-wider mb-1.5">
+                Default First Slot (Open Time)
+              </label>
+              <select
+                value={defaultOpenTime}
+                onChange={(e) => setDefaultOpenTime(e.target.value)}
+                className="w-full bg-background/60 border border-white/15 rounded-xl px-4 py-2.5 text-sm font-mono text-foreground focus:outline-none focus:border-gold cursor-pointer"
+              >
+                {TIME_SLOTS.map((slot) => (
+                  <option key={slot} value={slot} className="bg-[#121214]">
+                    {slot} WIB
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-muted uppercase tracking-wider mb-1.5">
+                Default Last Slot (Close Time)
+              </label>
+              <select
+                value={defaultCloseTime}
+                onChange={(e) => setDefaultCloseTime(e.target.value)}
+                className="w-full bg-background/60 border border-white/15 rounded-xl px-4 py-2.5 text-sm font-mono text-foreground focus:outline-none focus:border-gold cursor-pointer"
+              >
+                {TIME_SLOTS.map((slot) => (
+                  <option key={slot} value={slot} className="bg-[#121214]">
+                    {slot} WIB
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-mono text-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <CalendarIcon className="w-3.5 h-3.5 text-gold" />
+              <span>Weekly Recurring Closed Days (Click to toggle)</span>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {WEEKDAYS_LIST.map((item) => {
+                const isClosed = weeklyClosedDays.includes(item.day);
+                return (
+                  <button
+                    key={item.day}
+                    type="button"
+                    onClick={() => toggleWeeklyClosedDay(item.day)}
+                    className={cn(
+                      "px-3.5 py-2 rounded-xl text-xs font-mono border transition cursor-pointer flex items-center gap-2",
+                      isClosed
+                        ? "bg-red-500/15 border-red-500/40 text-red-300 font-bold"
+                        : "bg-white/5 border-white/10 text-foreground hover:border-gold/40"
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    <span
+                      className={cn(
+                        "text-[9px] uppercase px-1.5 py-0.5 rounded",
+                        isClosed
+                          ? "bg-red-500/25 text-red-300"
+                          : "bg-emerald-500/15 text-emerald-400"
+                      )}
+                    >
+                      {isClosed ? "Closed" : "Open"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={isSavingGlobalSchedule}
+            onClick={handleSaveGlobalSchedule}
+            className="px-6 py-3 rounded-xl bg-gold text-background font-bold text-sm hover:bg-gold/90 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            {isSavingGlobalSchedule ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            <span>Save Default Store Hours</span>
+          </button>
+        </div>
+      </section>
+
+      {/* 4. Salon Brand & Location Parameters */}
       <section className="glass-card p-6 md:p-8 border border-white/10">
         <div className="mb-6 pb-4 border-b border-white/10">
           <h2 className="text-xl font-display text-gold flex items-center gap-2">

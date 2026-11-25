@@ -8,6 +8,7 @@ import {
   updateStatusAction,
   deleteBookingAction,
   rescheduleBookingAction,
+  updateAdminNotesAction,
 } from "@/actions/booking";
 import {
   X,
@@ -25,10 +26,11 @@ import {
   Edit3,
   Check,
   Loader2,
+  FileText,
 } from "lucide-react";
 import { getWhatsAppAppointmentUrl } from "@/lib/whatsapp";
 import { getGoogleCalendarUrl, downloadIcsCalendar } from "@/lib/calendarSync";
-import { AVAILABLE_BARBERS, TIME_SLOTS } from "@/data/servicesData";
+import { AVAILABLE_BARBERS, TIME_SLOTS, formatIDR } from "@/data/servicesData";
 import { toast } from "sonner";
 import { BRAND_CONFIG } from "@/config/brand";
 
@@ -51,9 +53,33 @@ export function BookingModal({
   const [editTime, setEditTime] = useState(booking?.time || "10:00");
   const [editBarber, setEditBarber] = useState(booking?.barber || AVAILABLE_BARBERS[0]);
 
+  // Internal Staff / Barber Notes state
+  const [staffNotes, setStaffNotes] = useState(booking?.adminNotes || "");
+  const [isSavingNote, setIsSavingNote] = useState(false);
+
   if (!booking) return null;
 
   const code = `#${booking.id.slice(0, 8).toUpperCase()}`;
+
+  const handleSaveStaffNote = async () => {
+    setIsSavingNote(true);
+    try {
+      const res = await updateAdminNotesAction({
+        id: booking.id,
+        adminNotes: staffNotes,
+      });
+      if (res.success) {
+        if (res.booking && onUpdated) {
+          onUpdated(res.booking);
+        }
+        toast.success("Internal staff note saved!");
+      } else {
+        toast.error(res.error || "Failed to save note");
+      }
+    } finally {
+      setIsSavingNote(false);
+    }
+  };
 
   const handleSaveReschedule = async () => {
     setIsSubmitting(true);
@@ -310,12 +336,24 @@ export function BookingModal({
               </div>
             </div>
 
-            {/* Service */}
-            <div className="p-2.5 rounded-lg bg-white/5 border border-white/5">
-              <span className="text-[10px] font-mono text-muted uppercase block mb-0.5">Service</span>
-              <span className="text-foreground font-semibold text-xs leading-snug block">
-                {booking.service || booking.treatment}
-              </span>
+            {/* Service & Fee */}
+            <div className="p-2.5 rounded-lg bg-white/5 border border-white/5 flex items-center justify-between gap-2">
+              <div>
+                <span className="text-[10px] font-mono text-muted uppercase block mb-0.5">
+                  Service ({booking.durationMinutes || 60} mins)
+                </span>
+                <span className="text-foreground font-semibold text-xs leading-snug block">
+                  {booking.service || booking.treatment}
+                </span>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-[10px] font-mono text-muted uppercase block mb-0.5">
+                  Fee
+                </span>
+                <span className="font-mono font-bold text-gold text-sm">
+                  {booking.totalPrice ? formatIDR(booking.totalPrice) : "FREE"}
+                </span>
+              </div>
             </div>
 
             {/* Contact Row */}
@@ -361,6 +399,31 @@ export function BookingModal({
                 <p className="text-xs">{booking.cancelReason}</p>
               </div>
             )}
+
+            {/* Internal Staff / Barber Notes */}
+            <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/10">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] font-mono text-gold uppercase flex items-center gap-1">
+                  <FileText className="w-3 h-3" />
+                  <span>Internal Staff / Barber Notes</span>
+                </span>
+                <button
+                  type="button"
+                  disabled={isSavingNote}
+                  onClick={handleSaveStaffNote}
+                  className="text-[10px] font-mono text-gold hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingNote ? "Saving..." : "Save Note"}
+                </button>
+              </div>
+              <input
+                type="text"
+                value={staffNotes}
+                onChange={(e) => setStaffNotes(e.target.value)}
+                placeholder="e.g. Fade guard #2, prefers hot towel..."
+                className="w-full bg-background/60 border border-white/10 rounded px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-gold"
+              />
+            </div>
 
             {/* QUICK ACTIONS ROW: View Live Page, Admin Calendar, Sync Calendar */}
             <div className="pt-2 border-t border-white/10">
@@ -462,7 +525,26 @@ export function BookingModal({
             )}
 
             {booking.status === "confirmed" && (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => handleStatusChange("completed")}
+                    className="py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition cursor-pointer"
+                  >
+                    ✓ Mark Completed
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => handleStatusChange("no-show")}
+                    className="py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold transition cursor-pointer"
+                  >
+                    Mark No-Show
+                  </button>
+                </div>
+
                 <textarea
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}

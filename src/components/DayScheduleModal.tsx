@@ -22,6 +22,7 @@ import { TIME_SLOTS, AVAILABLE_BARBERS } from "@/data/servicesData";
 import {
   isSlotClosedByOverride,
   type DayScheduleOverride,
+  type BarberDaySchedule,
 } from "@/actions/kv";
 import {
   saveScheduleOverrideAction,
@@ -61,6 +62,9 @@ export function DayScheduleModal({
   const [closeTime, setCloseTime] = useState<string>("21:00");
   const [closedSlots, setClosedSlots] = useState<string[]>([]);
   const [offBarbers, setOffBarbers] = useState<string[]>([]);
+  const [barberSchedules, setBarberSchedules] = useState<
+    Record<string, BarberDaySchedule>
+  >({});
   const [note, setNote] = useState<string>("");
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
@@ -85,6 +89,7 @@ export function DayScheduleModal({
       setCloseTime("21:00");
       setClosedSlots([]);
       setOffBarbers([]);
+      setBarberSchedules({});
       setNote("");
     } else if (existing.isClosed) {
       setMode("closed");
@@ -92,6 +97,7 @@ export function DayScheduleModal({
       setCloseTime(existing.closeTime || "21:00");
       setClosedSlots(existing.closedSlots || []);
       setOffBarbers(existing.offBarbers || []);
+      setBarberSchedules(existing.barberSchedules || {});
       setNote(existing.note || "");
     } else {
       const hasCustomHours =
@@ -103,13 +109,26 @@ export function DayScheduleModal({
       setCloseTime(existing.closeTime || "21:00");
       setClosedSlots(existing.closedSlots || []);
       setOffBarbers(existing.offBarbers || []);
+      setBarberSchedules(existing.barberSchedules || {});
       setNote(existing.note || "");
     }
   }, [selectedDate, overrides]);
 
+  const hasCustomBarberSchedules = useMemo(() => {
+    return Object.values(barberSchedules).some(
+      (bs) => bs.isOff || bs.openTime || bs.closeTime
+    );
+  }, [barberSchedules]);
+
   // Preview of current draft override
   const draftOverride: DayScheduleOverride | null = useMemo(() => {
-    if (mode === "regular" && offBarbers.length === 0 && !note.trim()) return null;
+    if (
+      mode === "regular" &&
+      offBarbers.length === 0 &&
+      !hasCustomBarberSchedules &&
+      !note.trim()
+    )
+      return null;
     return {
       date: selectedDate,
       isClosed: mode === "closed",
@@ -117,9 +136,20 @@ export function DayScheduleModal({
       closeTime: mode === "regular" ? "21:00" : closeTime,
       closedSlots: mode === "regular" ? [] : closedSlots,
       offBarbers,
+      barberSchedules,
       note,
     };
-  }, [mode, selectedDate, openTime, closeTime, closedSlots, offBarbers, note]);
+  }, [
+    mode,
+    selectedDate,
+    openTime,
+    closeTime,
+    closedSlots,
+    offBarbers,
+    barberSchedules,
+    hasCustomBarberSchedules,
+    note,
+  ]);
 
   const openSlotsCount = useMemo(() => {
     if (mode === "regular") return TIME_SLOTS.length;
@@ -143,11 +173,31 @@ export function DayScheduleModal({
     );
   };
 
+  const updateBarberCustomHours = (
+    barberName: string,
+    patch: Partial<BarberDaySchedule> | null
+  ) => {
+    setBarberSchedules((prev) => {
+      const next = { ...prev };
+      if (!patch) {
+        delete next[barberName];
+      } else {
+        next[barberName] = { ...(next[barberName] || {}), ...patch };
+      }
+      return next;
+    });
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      // If mode is regular and no barbers are off and no note, remove any existing override
-      if (mode === "regular" && offBarbers.length === 0 && !note.trim()) {
+      // If mode is regular and no barbers are off/custom and no note, remove any existing override
+      if (
+        mode === "regular" &&
+        offBarbers.length === 0 &&
+        !hasCustomBarberSchedules &&
+        !note.trim()
+      ) {
         if (overrides[selectedDate]) {
           const res = await removeScheduleOverrideAction(selectedDate);
           if (!res.success) {
@@ -183,6 +233,7 @@ export function DayScheduleModal({
         closeTime: mode === "short" ? closeTime : "21:00",
         closedSlots: mode === "short" ? closedSlots : [],
         offBarbers: mode === "closed" ? [] : offBarbers,
+        barberSchedules: mode === "closed" ? {} : barberSchedules,
         note: note.trim(),
       };
 
@@ -540,49 +591,140 @@ export function DayScheduleModal({
               </div>
             )}
 
-            {/* 4. Specialists / Barbers Day-Off Toggle (shown when shop is open) */}
+            {/* 4. Per-Barber Shift Hours & Day-Off Configurator (shown when shop is open) */}
             {mode !== "closed" && (
               <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10">
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <label className="text-[11px] font-mono uppercase tracking-wider text-muted flex items-center gap-1.5">
                     <UserX className="w-3.5 h-3.5 text-gold" />
-                    <span>Specialists / Barbers Off on {selectedDate}</span>
+                    <span>Per-Specialist Shift Hours & Day-Offs on {selectedDate}</span>
                   </label>
                   <span className="text-[10px] font-mono text-muted">
-                    {offBarbers.length === 0
-                      ? "All specialists on duty"
-                      : `${offBarbers.length} specialist(s) marked off`}
+                    Adjust individual barber shifts or mark off duty
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="space-y-2">
                   {namedBarbers.map((barber) => {
                     const isOff = offBarbers.includes(barber);
+                    const bSched = barberSchedules[barber];
+                    const hasCustomShift = Boolean(!isOff && (bSched?.openTime || bSched?.closeTime));
+
                     return (
-                      <button
+                      <div
                         key={barber}
-                        type="button"
-                        onClick={() => toggleOffBarber(barber)}
                         className={cn(
-                          "px-3 py-2 rounded-lg border text-left text-xs transition flex items-center justify-between cursor-pointer",
+                          "p-2.5 rounded-xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
                           isOff
-                            ? "bg-red-500/15 border-red-500/40 text-red-300"
-                            : "bg-white/[0.03] border-white/10 text-foreground hover:bg-white/[0.07]"
+                            ? "bg-red-500/10 border-red-500/30"
+                            : hasCustomShift
+                            ? "bg-gold/10 border-gold/30"
+                            : "bg-white/[0.02] border-white/10"
                         )}
                       >
-                        <span className={cn("truncate pr-2", isOff && "line-through")}>
-                          {barber}
-                        </span>
-                        <span
-                          className={cn(
-                            "text-[9px] font-mono uppercase px-1.5 py-0.5 rounded shrink-0",
-                            isOff
-                              ? "bg-red-500/20 text-red-400 font-bold"
-                              : "bg-emerald-500/15 text-emerald-400"
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={cn(
+                              "text-xs font-medium truncate",
+                              isOff ? "line-through text-red-300" : "text-foreground"
+                            )}
+                          >
+                            {barber}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {/* Mode buttons for this barber: Full Shift / Custom Shift / Off */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isOff) toggleOffBarber(barber);
+                              updateBarberCustomHours(barber, null);
+                            }}
+                            className={cn(
+                              "px-2 py-1 rounded text-[10px] font-mono uppercase border transition cursor-pointer",
+                              !isOff && !hasCustomShift
+                                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300 font-bold"
+                                : "bg-white/5 border-white/10 text-muted hover:text-foreground"
+                            )}
+                          >
+                            Full Shift
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isOff) toggleOffBarber(barber);
+                              updateBarberCustomHours(barber, {
+                                openTime: bSched?.openTime || "10:00",
+                                closeTime: bSched?.closeTime || "16:00",
+                              });
+                            }}
+                            className={cn(
+                              "px-2 py-1 rounded text-[10px] font-mono uppercase border transition cursor-pointer",
+                              hasCustomShift
+                                ? "bg-gold text-background border-gold font-bold"
+                                : "bg-white/5 border-white/10 text-muted hover:text-foreground"
+                            )}
+                          >
+                            Short Shift
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!isOff) toggleOffBarber(barber);
+                              updateBarberCustomHours(barber, null);
+                            }}
+                            className={cn(
+                              "px-2 py-1 rounded text-[10px] font-mono uppercase border transition cursor-pointer",
+                              isOff
+                                ? "bg-red-500/25 border-red-500/50 text-red-300 font-bold"
+                                : "bg-white/5 border-white/10 text-muted hover:text-red-400"
+                            )}
+                          >
+                            Off Today
+                          </button>
+
+                          {/* If Short Shift is active for this barber, show start/end time pickers */}
+                          {hasCustomShift && (
+                            <div className="flex items-center gap-1 ml-1">
+                              <select
+                                value={bSched?.openTime || "10:00"}
+                                onChange={(e) =>
+                                  updateBarberCustomHours(barber, {
+                                    openTime: e.target.value,
+                                    closeTime: bSched?.closeTime || "16:00",
+                                  })
+                                }
+                                className="bg-background border border-gold/40 rounded px-1.5 py-0.5 text-[11px] font-mono text-gold focus:outline-none cursor-pointer"
+                              >
+                                {TIME_SLOTS.map((s) => (
+                                  <option key={s} value={s} className="bg-[#121214]">
+                                    {s}
+                                  </option>
+                                ))}
+                              </select>
+                              <span className="text-muted text-[10px]">to</span>
+                              <select
+                                value={bSched?.closeTime || "16:00"}
+                                onChange={(e) =>
+                                  updateBarberCustomHours(barber, {
+                                    openTime: bSched?.openTime || "10:00",
+                                    closeTime: e.target.value,
+                                  })
+                                }
+                                className="bg-background border border-gold/40 rounded px-1.5 py-0.5 text-[11px] font-mono text-gold focus:outline-none cursor-pointer"
+                              >
+                                {TIME_SLOTS.map((s) => (
+                                  <option key={s} value={s} className="bg-[#121214]">
+                                    {s}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
                           )}
-                        >
-                          {isOff ? "Off Today" : "On Duty"}
-                        </span>
-                      </button>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
@@ -590,7 +732,7 @@ export function DayScheduleModal({
             )}
 
             {/* 5. Note / Reason Field */}
-            {(mode !== "regular" || offBarbers.length > 0) && (
+            {(mode !== "regular" || offBarbers.length > 0 || hasCustomBarberSchedules) && (
               <div>
                 <label className="block text-[11px] font-mono uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-gold" />

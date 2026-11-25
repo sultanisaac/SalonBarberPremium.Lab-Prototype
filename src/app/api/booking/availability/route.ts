@@ -6,30 +6,31 @@ import { NextResponse } from "next/server";
 import {
   getBookings,
   getScheduleOverrides,
+  getGlobalStoreConfig,
   isSlotClosedByOverride,
   type DayScheduleOverride,
 } from "@/actions/kv";
 import { TIME_SLOTS } from "@/data/servicesData";
 
 /**
- * Real-time endpoint to check booked slots, custom store hours, and closed dates.
- * Always reads live data directly from Upstash Redis on the Vercel backend.
+ * Real-time endpoint to check booked slots, custom store hours, per-barber schedules,
+ * global default hours, and closed dates.
  */
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const targetDate = searchParams.get("date"); // e.g. "2026-11-25"
 
-    const [allBookings, scheduleOverrides] = await Promise.all([
+    const [allBookings, scheduleOverrides, globalConfig] = await Promise.all([
       getBookings(),
       getScheduleOverrides(),
+      getGlobalStoreConfig(),
     ]);
 
     const activeBookings = allBookings.filter(
       (b) => b.status === "confirmed" || b.status === "pending"
     );
 
-    // Calculate booked slots & schedule-closed slots for targetDate if provided
     let bookedSlots: string[] = [];
     let closedSlots: string[] = [];
     let dayOverride: DayScheduleOverride | null = null;
@@ -42,12 +43,10 @@ export async function GET(request: Request) {
           return `${hour < 10 ? "0" : ""}${hour}:00`;
         });
 
-      if (scheduleOverrides[targetDate]) {
-        dayOverride = scheduleOverrides[targetDate];
-        closedSlots = TIME_SLOTS.filter((slot) =>
-          isSlotClosedByOverride(slot, dayOverride)
-        );
-      }
+      dayOverride = scheduleOverrides[targetDate] || null;
+      closedSlots = TIME_SLOTS.filter((slot) =>
+        isSlotClosedByOverride(slot, dayOverride, globalConfig, targetDate)
+      );
     }
 
     // Identify dates marked Closed All Day (or where all slots are closed by schedule override)
@@ -57,7 +56,7 @@ export async function GET(request: Request) {
         closedDates.push(dateKey);
       } else {
         const openSlotsCount = TIME_SLOTS.filter(
-          (slot) => !isSlotClosedByOverride(slot, override)
+          (slot) => !isSlotClosedByOverride(slot, override, globalConfig, dateKey)
         ).length;
         if (openSlotsCount === 0) {
           closedDates.push(dateKey);
@@ -68,21 +67,19 @@ export async function GET(request: Request) {
     // Group active bookings + closed schedule slots by date to find fully booked dates
     const dateUnavailableHours: Record<string, Set<number>> = {};
 
-    // 1. Add schedule-closed hours per overridden date
     for (const [dateKey, override] of Object.entries(scheduleOverrides)) {
-      if (override.isClosed) continue; // already in closedDates
+      if (override.isClosed) continue;
       if (!dateUnavailableHours[dateKey]) {
         dateUnavailableHours[dateKey] = new Set<number>();
       }
       TIME_SLOTS.forEach((slot) => {
-        if (isSlotClosedByOverride(slot, override)) {
+        if (isSlotClosedByOverride(slot, override, globalConfig, dateKey)) {
           const h = parseInt(slot.split(":")[0], 10);
           if (!isNaN(h)) dateUnavailableHours[dateKey].add(h);
         }
       });
     }
 
-    // 2. Add booked hours
     activeBookings.forEach((b) => {
       if (!dateUnavailableHours[b.date]) {
         dateUnavailableHours[b.date] = new Set<number>();
@@ -109,6 +106,7 @@ export async function GET(request: Request) {
       closedDates,
       fullyBookedDates,
       scheduleOverrides,
+      globalConfig,
       totalActiveBookings: activeBookings.length,
     });
   } catch (error: unknown) {

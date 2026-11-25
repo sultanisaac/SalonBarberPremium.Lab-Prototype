@@ -17,9 +17,11 @@ import {
   findBookingByCodeAction,
   type Booking,
   type DayScheduleOverride,
+  type GlobalStoreScheduleConfig,
 } from "@/actions/booking";
 import {
   isSlotClosedByOverride,
+  isDateClosedByGlobalConfig,
   evaluateSlotStatus,
 } from "@/actions/kv";
 import { BRAND_CONFIG } from "@/config/brand";
@@ -68,6 +70,8 @@ export function BookingFlow() {
   const [scheduleOverrides, setScheduleOverrides] = useState<
     Record<string, DayScheduleOverride>
   >({});
+  const [globalConfig, setGlobalConfig] =
+    useState<GlobalStoreScheduleConfig | null>(null);
   const [isLoadingAvailability, setIsLoadingAvailability] = useState<boolean>(false);
 
   // Live availability sync function connecting with /admin/calendar & Upstash KV
@@ -89,6 +93,9 @@ export function BookingFlow() {
           }
           if (data.scheduleOverrides && typeof data.scheduleOverrides === "object") {
             setScheduleOverrides(data.scheduleOverrides);
+          }
+          if (data.globalConfig && typeof data.globalConfig === "object") {
+            setGlobalConfig(data.globalConfig);
           }
         }
       }
@@ -184,9 +191,19 @@ export function BookingFlow() {
 
   // Barbers marked off duty on selectedDate
   const offBarbersForDate = useMemo(() => {
-    return Array.isArray(currentDayOverride?.offBarbers)
-      ? currentDayOverride!.offBarbers!
-      : [];
+    const offSet = new Set<string>(
+      Array.isArray(currentDayOverride?.offBarbers)
+        ? currentDayOverride!.offBarbers!
+        : []
+    );
+    if (currentDayOverride?.barberSchedules) {
+      for (const [bName, bSched] of Object.entries(
+        currentDayOverride.barberSchedules
+      )) {
+        if (bSched?.isOff) offSet.add(bName);
+      }
+    }
+    return Array.from(offSet);
   }, [currentDayOverride]);
 
   // Auto-reset selectedBarber if they are off duty on the selectedDate
@@ -207,6 +224,7 @@ export function BookingFlow() {
       {
         available: boolean;
         reason?: "Passed" | "Closed" | "Barber Off" | "Booked" | "Overlap";
+        busyBarbers?: string[];
       }
     > = {};
     TIME_SLOTS.forEach((slot) => {
@@ -217,6 +235,7 @@ export function BookingFlow() {
         barber: selectedBarber,
         activeBookings: existingBookings,
         override: currentDayOverride,
+        globalConfig,
         checkPassed: true,
       });
     });
@@ -227,6 +246,7 @@ export function BookingFlow() {
     selectedBarber,
     existingBookings,
     currentDayOverride,
+    globalConfig,
   ]);
 
   // Combined unavailable slots for the selected date, duration & barber
@@ -236,19 +256,27 @@ export function BookingFlow() {
 
   // Auto-adjust selectedDate if the current date is closed all day
   useEffect(() => {
-    if (closedDates.includes(selectedDate)) {
+    const isCurrentClosed =
+      closedDates.includes(selectedDate) ||
+      isDateClosedByGlobalConfig(selectedDate, currentDayOverride, globalConfig);
+    if (isCurrentClosed) {
       const base = new Date();
       for (let i = 1; i <= 30; i++) {
         const nextD = new Date(base);
         nextD.setDate(base.getDate() + i);
         const dStr = nextD.toISOString().split("T")[0];
-        if (!closedDates.includes(dStr) && !fullyBookedDates.includes(dStr)) {
+        const nextOverride = scheduleOverrides[dStr];
+        if (
+          !closedDates.includes(dStr) &&
+          !isDateClosedByGlobalConfig(dStr, nextOverride, globalConfig) &&
+          !fullyBookedDates.includes(dStr)
+        ) {
           setSelectedDate(dStr);
           break;
         }
       }
     }
-  }, [closedDates, fullyBookedDates, selectedDate]);
+  }, [closedDates, fullyBookedDates, selectedDate, currentDayOverride, globalConfig, scheduleOverrides]);
 
   // Auto-adjust selectedTime if the current slot is or becomes booked/closed
   useEffect(() => {
@@ -555,11 +583,11 @@ export function BookingFlow() {
         {/* STEP 2: Schedule & Barber Selection — Side-by-Side Layout */}
         {currentStep === 2 && (
           <div className="glass-card p-6 md:p-8 border border-white/10 animate-in fade-in duration-300">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
               <div>
-                <h2 className="text-2xl font-display text-gold font-bold">2. Choose Date & Time</h2>
+                <h2 className="text-2xl font-display text-gold font-bold">2. Choose Specialist, Date & Time</h2>
                 <p className="text-sm text-muted mt-1">
-                  Select your preferred appointment date, time slot, and specialist. Booked slots are locked in real-time.
+                  Pick a specialist to view their personal schedule and open time slots in real time.
                 </p>
               </div>
               <span className="text-[11px] text-muted font-mono flex items-center gap-1.5 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full self-start sm:self-auto shrink-0">
@@ -577,6 +605,85 @@ export function BookingFlow() {
               </span>
             </div>
 
+            {/* Interactive Specialist / Barber Selector Pills at Top of Step 2 */}
+            <div className="mb-6 p-4 rounded-2xl bg-white/[0.02] border border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <label className="text-xs font-mono text-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-gold" />
+                  <span>Select Specialist / Barber (Filters Open Slots Live)</span>
+                </label>
+                {selectedBarber !== "Any Specialist" &&
+                  currentDayOverride?.barberSchedules?.[selectedBarber]?.openTime && (
+                    <span className="text-[10px] font-mono text-gold bg-gold/10 border border-gold/25 px-2 py-0.5 rounded">
+                      {selectedBarber.split(" (")[0]}&apos;s Hours:{" "}
+                      {currentDayOverride.barberSchedules[selectedBarber].openTime} –{" "}
+                      {currentDayOverride.barberSchedules[selectedBarber].closeTime || "21:00"} WIB
+                    </span>
+                  )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                {AVAILABLE_BARBERS.map((barber) => {
+                  const isOff =
+                    barber !== "Any Specialist" &&
+                    offBarbersForDate.includes(barber);
+                  const isSelected = selectedBarber === barber;
+                  const bSched = currentDayOverride?.barberSchedules?.[barber];
+                  const shortName = barber.split(" (")[0];
+                  const roleTag = barber.includes("(")
+                    ? barber.split("(")[1]?.replace(")", "")
+                    : "Fastest Available";
+
+                  return (
+                    <button
+                      key={barber}
+                      type="button"
+                      disabled={isOff}
+                      onClick={() => setSelectedBarber(barber)}
+                      className={cn(
+                        "p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1",
+                        isOff
+                          ? "bg-red-500/5 border-red-500/20 text-muted/30 cursor-not-allowed opacity-50"
+                          : isSelected
+                          ? "bg-gold text-background border-gold font-bold shadow-[0_0_15px_rgba(201,169,110,0.35)]"
+                          : "bg-white/5 border-white/10 text-foreground hover:border-gold/40 hover:bg-white/10 cursor-pointer"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-semibold truncate">
+                          {shortName}
+                        </span>
+                        {isOff ? (
+                          <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-red-500/20 text-red-400">
+                            Off
+                          </span>
+                        ) : bSched?.openTime ? (
+                          <span
+                            className={cn(
+                              "text-[9px] font-mono px-1 rounded",
+                              isSelected
+                                ? "bg-black/20 text-background"
+                                : "bg-gold/15 text-gold"
+                            )}
+                          >
+                            {bSched.openTime}–{bSched.closeTime || "21:00"}
+                          </span>
+                        ) : null}
+                      </div>
+                      <span
+                        className={cn(
+                          "text-[10px] truncate",
+                          isSelected ? "text-background/80" : "text-muted"
+                        )}
+                      >
+                        {roleTag}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left Column: Interactive Luxury Mini-Calendar */}
               <div className="lg:col-span-6">
@@ -592,16 +699,21 @@ export function BookingFlow() {
                   fullyBookedDates={fullyBookedDates}
                   closedDates={closedDates}
                   scheduleOverrides={scheduleOverrides}
+                  globalConfig={globalConfig}
                 />
               </div>
 
-              {/* Right Column: Time Slots Grid + Preferred Barber */}
+              {/* Right Column: Time Slots Grid + Schedule Recap */}
               <div className="lg:col-span-6 flex flex-col gap-5">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <label className="text-xs font-mono text-muted uppercase tracking-wider flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-gold" />
-                      <span>Available Time Slots (WIB)</span>
+                      <span>
+                        {selectedBarber === "Any Specialist"
+                          ? "Available Time Slots (WIB)"
+                          : `${selectedBarber.split(" (")[0]}'s Time Slots (WIB)`}
+                      </span>
                     </label>
                     {currentDayOverride && !currentDayOverride.isClosed ? (
                       <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-gold/15 border border-gold/30 text-gold">
@@ -610,7 +722,7 @@ export function BookingFlow() {
                       </span>
                     ) : (
                       <span className="text-[11px] text-muted font-mono">
-                        Hours: 09:00 - 22:00
+                        Hours: {globalConfig?.defaultOpenTime || "09:00"} - {globalConfig?.defaultCloseTime || "21:00"}
                       </span>
                     )}
                   </div>
@@ -648,6 +760,10 @@ export function BookingFlow() {
                             <span className="text-[9px] uppercase font-sans text-amber-400/80 no-underline">
                               {Math.ceil((totalDuration || 60) / 60)}h Overlap
                             </span>
+                          ) : reason === "Barber Off" ? (
+                            <span className="text-[9px] uppercase font-sans text-muted/40 no-underline">
+                              Barber Off
+                            </span>
                           ) : reason === "Passed" ? (
                             <span className="text-[9px] uppercase font-sans text-muted/40 no-underline">
                               Passed
@@ -663,43 +779,6 @@ export function BookingFlow() {
                       );
                     })}
                   </div>
-                </div>
-
-                {/* Preferred Barber */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-mono text-muted uppercase tracking-wider flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-gold" />
-                      <span>Preferred Specialist / Barber</span>
-                    </label>
-                    {offBarbersForDate.length > 0 && (
-                      <span className="text-[10px] font-mono text-amber-400">
-                        {offBarbersForDate.length} specialist(s) off on this date
-                      </span>
-                    )}
-                  </div>
-                  <select
-                    value={selectedBarber}
-                    onChange={(e) => setSelectedBarber(e.target.value)}
-                    className="w-full bg-background/60 border border-white/10 rounded-xl px-4 py-3 text-foreground text-sm focus:outline-none focus:border-gold transition cursor-pointer"
-                  >
-                    {AVAILABLE_BARBERS.map((barber) => {
-                      const isOff =
-                        barber !== "Any Specialist" &&
-                        offBarbersForDate.includes(barber);
-                      return (
-                        <option
-                          key={barber}
-                          value={barber}
-                          disabled={isOff}
-                          className="bg-background text-foreground"
-                        >
-                          {barber}
-                          {isOff ? ` — Off Duty (${selectedDate})` : ""}
-                        </option>
-                      );
-                    })}
-                  </select>
                 </div>
 
                 {/* Active Schedule Recap Box */}

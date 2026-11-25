@@ -12,14 +12,23 @@ import {
   getScheduleOverrides,
   saveScheduleOverride,
   deleteScheduleOverride,
+  getGlobalStoreConfig,
+  saveGlobalStoreConfig,
   isSlotClosedByOverride,
   evaluateSlotStatus,
   type Booking,
   type DayScheduleOverride,
+  type BarberDaySchedule,
+  type GlobalStoreScheduleConfig,
 } from "./kv";
 import { BRAND_CONFIG } from "@/config/brand";
 
-export type { Booking, DayScheduleOverride };
+export type {
+  Booking,
+  DayScheduleOverride,
+  BarberDaySchedule,
+  GlobalStoreScheduleConfig,
+};
 
 export interface SubmitBookingInput {
   name?: string;
@@ -60,9 +69,10 @@ function generateBookingId(): string {
  */
 export async function submitBooking(input: SubmitBookingInput): Promise<BookingResponse> {
   try {
-    const [existing, scheduleOverrides] = await Promise.all([
+    const [existing, scheduleOverrides, globalConfig] = await Promise.all([
       getBookings(),
       getScheduleOverrides(),
+      getGlobalStoreConfig(),
     ]);
 
     // Check store schedule overrides (Closed All Day or Short / Custom Hours)
@@ -74,7 +84,7 @@ export async function submitBooking(input: SubmitBookingInput): Promise<BookingR
           error: `We are closed on ${input.date}${dayOverride.note ? ` (${dayOverride.note})` : ""}. Please select another date.`,
         };
       }
-      if (isSlotClosedByOverride(input.time, dayOverride)) {
+      if (isSlotClosedByOverride(input.time, dayOverride, globalConfig, input.date)) {
         return {
           success: false,
           error: `The ${input.time} WIB slot on ${input.date} is outside our operating hours for that day (${dayOverride.openTime} – ${dayOverride.closeTime} WIB). Please select an open time slot.`,
@@ -90,6 +100,7 @@ export async function submitBooking(input: SubmitBookingInput): Promise<BookingR
       barber: input.barber || "Any Specialist",
       activeBookings: existing,
       override: dayOverride,
+      globalConfig,
       checkPassed: false, // Allow admin to log same-day walk-ins; customer UI enforces passed hours
     });
 
@@ -439,5 +450,50 @@ export async function findBookingByCodeAction(
     return { success: true, bookingId: matched.id };
   } catch {
     return { success: false, error: "Failed to look up booking code." };
+  }
+}
+
+export async function updateAdminNotesAction(input: {
+  id: string;
+  adminNotes: string;
+}): Promise<{ success: boolean; booking?: Booking; error?: string }> {
+  try {
+    const updated = await updateBookingDetails(input.id, {
+      adminNotes: input.adminNotes.trim(),
+    });
+    try {
+      revalidatePath("/admin/appointments");
+      revalidatePath("/admin/calendar");
+      revalidatePath("/admin/clients");
+    } catch {}
+    return { success: true, booking: updated || undefined };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to save admin notes",
+    };
+  }
+}
+
+export async function fetchGlobalStoreConfigAction(): Promise<GlobalStoreScheduleConfig> {
+  return await getGlobalStoreConfig();
+}
+
+export async function saveGlobalStoreConfigAction(
+  config: GlobalStoreScheduleConfig
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await saveGlobalStoreConfig(config);
+    try {
+      revalidatePath("/admin/settings");
+      revalidatePath("/admin/calendar");
+      revalidatePath("/book");
+    } catch {}
+    return { success: true };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to save default store hours",
+    };
   }
 }
